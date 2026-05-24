@@ -12,24 +12,22 @@ import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
 import ChatWidget from "./components/ChatWidget";
 import Login from "./pages/Login";
-import Register from "./pages/Register";
 import EnhancedSignup from "./pages/EnhancedSignup";
 import RegistrationComplete from "./pages/RegistrationComplete";
 import Dashboard from "./pages/Dashboard";
 import Investments from "./pages/Investments";
 import Transactions from "./pages/Transactions";
-import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminTransactions from "./pages/AdminTransactions";
 import AdminPaymentMethods from "./pages/AdminPaymentMethods";
 import AdminPaymentMethodTypes from "./pages/AdminPaymentMethodTypes";
-import AdminReferrals from "./pages/AdminReferrals";
 import SecurityCenter from "./pages/SecurityCenter";
 import VerifyEmail from "./pages/VerifyEmail";
 import ResetPassword from "./pages/ResetPassword";
 import { AppSkeleton } from "./components/SkeletonLoader";
 import WhatsAppWidget from "./components/WhatsappWidget";
+import ScrollToTop from "./components/ScrollToTop";
 
 const App: React.FC = () => {
   const { user, loading } = useAuth();
@@ -40,6 +38,7 @@ const App: React.FC = () => {
 
   return (
     <Router>
+      <ScrollToTop />
       <ChatProvider>
         <div className="App  md:px-4">
           <ChatWidget />
@@ -77,7 +76,10 @@ const App: React.FC = () => {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<EnhancedSignup />} />
                 <Route path="/signup" element={<EnhancedSignup />} />
-                <Route path="/registration-complete" element={<RegistrationComplete />} />
+                <Route
+                  path="/registration-complete"
+                  element={<RegistrationComplete />}
+                />
                 <Route path="/security" element={<SecurityCenter />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
@@ -90,7 +92,10 @@ const App: React.FC = () => {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="investments" element={<Investments />} />
                 <Route path="transactions" element={<Transactions />} />
-                <Route path="profile" element={<Profile />} />
+                <Route
+                  path="profile"
+                  element={<Navigate to="/settings" replace />}
+                />
                 <Route path="settings" element={<Settings />} />
                 <Route path="admin" element={<AdminDashboard />} />
                 <Route
@@ -105,7 +110,10 @@ const App: React.FC = () => {
                   path="admin/payment-method-types"
                   element={<AdminPaymentMethodTypes />}
                 />
-                <Route path="admin/referrals" element={<AdminReferrals />} />
+                <Route
+                  path="admin/referrals"
+                  element={<Navigate to="/settings" replace />}
+                />
                 <Route
                   path="*"
                   element={<Navigate to="/dashboard" replace />}

@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { 
-  User, 
-  Mail, 
-  Lock, 
-  Phone, 
-  MapPin, 
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import {
+  User,
+  Mail,
+  Lock,
+  Phone,
+  MapPin,
   Calendar,
   Briefcase,
   ArrowRight,
@@ -16,10 +16,10 @@ import {
   Shield,
   DollarSign,
   Eye,
-  EyeOff
-} from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import LoadingSpinner from '../components/LoadingSpinner';
+  EyeOff,
+} from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 interface SignupData {
   // Basic Info
@@ -29,7 +29,7 @@ interface SignupData {
   password: string;
   confirmPassword: string;
   phone: string;
-  
+
   // Personal Info
   dateOfBirth: string;
   address: string;
@@ -45,108 +45,124 @@ interface SignupData {
 const EnhancedSignup = () => {
   const navigate = useNavigate();
   const { signup } = useAuth();
-  
+
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors] = useState<Record<string, string>>({});
-  
+
   const [formData, setFormData] = useState<SignupData>({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    phone: '',
-    dateOfBirth: '',
-    address: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    country: '',
-    occupation: '',
-    annualIncome: '',
-    ssn: ''
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    phone: "",
+    dateOfBirth: "",
+    address: "",
+    city: "",
+    state: "",
+    zipCode: "",
+    country: "",
+    occupation: "",
+    annualIncome: "",
+    ssn: "",
   });
 
   const steps = [
-    { id: 1, title: 'Basic Information', description: 'Your account details' },
-    { id: 2, title: 'Personal Information', description: 'Additional details' }
+    { id: 1, title: "Basic Information", description: "Your account details" },
+    { id: 2, title: "Personal Information", description: "Additional details" },
   ];
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
-    
+
     // Clear error when user starts typing
     if (error) {
-      setError('');
+      setError("");
     }
   };
-
 
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
-        if (!formData.firstName || !formData.lastName || !formData.email || !formData.password || !formData.phone) {
-          setError('Please fill in all required fields');
+        if (
+          !formData.firstName ||
+          !formData.lastName ||
+          !formData.email ||
+          !formData.password ||
+          !formData.phone
+        ) {
+          setError("Please fill in all required fields");
           return false;
         }
         if (formData.password !== formData.confirmPassword) {
-          setError('Passwords do not match');
+          setError("Passwords do not match");
           return false;
         }
         if (formData.password.length < 8) {
-          setError('Password must be at least 8 characters long');
+          setError("Password must be at least 8 characters long");
           return false;
         }
         break;
       case 2:
-        if (!formData.dateOfBirth || !formData.address || !formData.city || !formData.country) {
-          setError('Please fill in all required personal information');
+        if (
+          !formData.dateOfBirth ||
+          !formData.address ||
+          !formData.city ||
+          !formData.country
+        ) {
+          setError("Please fill in all required personal information");
           return false;
         }
         // Validate SSN for US users
-        if (formData.country === 'US' && !formData.ssn) {
-          setError('SSN is required for US residents');
+        if (formData.country === "US" && !formData.ssn) {
+          setError("SSN is required for US residents");
           return false;
         }
-        if (formData.country === 'US' && formData.ssn && !/^\d{3}-\d{2}-\d{4}$/.test(formData.ssn)) {
-          setError('Please enter SSN in format XXX-XX-XXXX');
+        if (
+          formData.country === "US" &&
+          formData.ssn &&
+          !/^\d{3}-\d{2}-\d{4}$/.test(formData.ssn)
+        ) {
+          setError("Please enter SSN in format XXX-XX-XXXX");
           return false;
         }
         break;
     }
-    setError('');
+    setError("");
     return true;
   };
 
   const handleNext = () => {
     if (validateStep(currentStep)) {
-      setCurrentStep(prev => prev + 1);
+      setCurrentStep((prev) => prev + 1);
     }
   };
 
   const handlePrevious = () => {
-    setCurrentStep(prev => prev - 1);
-    setError('');
+    setCurrentStep((prev) => prev - 1);
+    setError("");
   };
 
   const handleSubmit = async (e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
     }
-    
+
     if (!validateStep(2)) return;
-    
+
     setIsLoading(true);
-    setError('');
-    
+    setError("");
+
     try {
       const result = await signup(
         formData.email,
@@ -165,20 +181,26 @@ const EnhancedSignup = () => {
             country: formData.country,
             occupation: formData.occupation,
             annualIncome: parseFloat(formData.annualIncome) || 0,
-            ssn: formData.ssn
-          }
-        }
+            ssn: formData.ssn,
+          },
+        },
       );
-      
+
       if (result.success) {
         // User is automatically logged in, redirect to dashboard
-        navigate('/dashboard');
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+        navigate("/dashboard");
       } else {
-        setError(result.error || 'Signup failed. Please check your information and try again.');
+        setError(
+          result.error ||
+            "Signup failed. Please check your information and try again.",
+        );
       }
     } catch (error: any) {
-      console.error('Signup error:', error);
-      setError(error.message || 'An error occurred during signup. Please try again.');
+      console.error("Signup error:", error);
+      setError(
+        error.message || "An error occurred during signup. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -191,29 +213,39 @@ const EnhancedSignup = () => {
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-300 mb-2">
+                <label
+                  htmlFor="firstName"
+                  className="block text-sm font-medium text-gray-300 mb-2"
+                >
                   First Name
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <User className="h-5 w-5 text-gray-400" />
                   </div>
-                  <input 
+                  <input
                     id="firstName"
                     name="firstName"
                     type="text"
                     required
                     value={formData.firstName}
                     onChange={handleInputChange}
-                    className={`input-field pl-10 ${errors.firstName ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                    className={`input-field pl-10 ${errors.firstName ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                     placeholder="Enter your first name"
                   />
                 </div>
-                {errors.firstName && <p className="mt-1 text-sm text-red-400">{errors.firstName}</p>}
+                {errors.firstName && (
+                  <p className="mt-1 text-sm text-red-400">
+                    {errors.firstName}
+                  </p>
+                )}
               </div>
-              
+
               <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-300 mb-2">
+                <label
+                  htmlFor="lastName"
+                  className="block text-sm font-medium text-gray-300 mb-2"
+                >
                   Last Name
                 </label>
                 <div className="relative">
@@ -227,16 +259,21 @@ const EnhancedSignup = () => {
                     required
                     value={formData.lastName}
                     onChange={handleInputChange}
-                    className={`input-field pl-10  ${errors.lastName ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                    className={`input-field pl-10  ${errors.lastName ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                     placeholder="Enter your last name"
                   />
                 </div>
-                {errors.lastName && <p className="mt-1 text-sm text-red-400">{errors.lastName}</p>}
+                {errors.lastName && (
+                  <p className="mt-1 text-sm text-red-400">{errors.lastName}</p>
+                )}
               </div>
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-300 mb-2"
+              >
                 Email Address
               </label>
               <div className="relative">
@@ -250,15 +287,20 @@ const EnhancedSignup = () => {
                   required
                   value={formData.email}
                   onChange={handleInputChange}
-                  className={`input-field pl-10 ${errors.email ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                  className={`input-field pl-10 ${errors.email ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                   placeholder="Enter your email address"
                 />
               </div>
-              {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email}</p>}
+              {errors.email && (
+                <p className="mt-1 text-sm text-red-400">{errors.email}</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-300 mb-2">
+              <label
+                htmlFor="phone"
+                className="block text-sm font-medium text-gray-300 mb-2"
+              >
                 Phone Number
               </label>
               <div className="relative">
@@ -272,15 +314,20 @@ const EnhancedSignup = () => {
                   required
                   value={formData.phone}
                   onChange={handleInputChange}
-                  className={`input-field pl-10 ${errors.phone ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                  className={`input-field pl-10 ${errors.phone ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                   placeholder="Enter your phone number"
                 />
               </div>
-              {errors.phone && <p className="mt-1 text-sm text-red-400">{errors.phone}</p>}
+              {errors.phone && (
+                <p className="mt-1 text-sm text-red-400">{errors.phone}</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-300 mb-2"
+              >
                 Password
               </label>
               <div className="relative">
@@ -290,11 +337,11 @@ const EnhancedSignup = () => {
                 <input
                   id="password"
                   name="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   required
                   value={formData.password}
                   onChange={handleInputChange}
-                  className={`input-field pl-10 pr-10 ${errors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                  className={`input-field pl-10 pr-10 ${errors.password ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                   placeholder="Create a strong password"
                 />
                 <button
@@ -309,11 +356,16 @@ const EnhancedSignup = () => {
                   )}
                 </button>
               </div>
-              {errors.password && <p className="mt-1 text-sm text-red-400">{errors.password}</p>}
+              {errors.password && (
+                <p className="mt-1 text-sm text-red-400">{errors.password}</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-300 mb-2">
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium text-gray-300 mb-2"
+              >
                 Confirm Password
               </label>
               <div className="relative">
@@ -323,11 +375,11 @@ const EnhancedSignup = () => {
                 <input
                   id="confirmPassword"
                   name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
+                  type={showConfirmPassword ? "text" : "password"}
                   required
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
-                  className={`input-field pl-10 pr-10 ${errors.confirmPassword ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
+                  className={`input-field pl-10 pr-10 ${errors.confirmPassword ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""}`}
                   placeholder="Confirm your password"
                 />
                 <button
@@ -342,7 +394,11 @@ const EnhancedSignup = () => {
                   )}
                 </button>
               </div>
-              {errors.confirmPassword && <p className="mt-1 text-sm text-red-400">{errors.confirmPassword}</p>}
+              {errors.confirmPassword && (
+                <p className="mt-1 text-sm text-red-400">
+                  {errors.confirmPassword}
+                </p>
+              )}
             </div>
           </div>
         );
@@ -503,9 +559,11 @@ const EnhancedSignup = () => {
             </div>
 
             {/* SSN Field for US users */}
-            {formData.country === 'US' && (
+            {formData.country === "US" && (
               <div>
-                <label className="form-label">Social Security Number (SSN) *</label>
+                <label className="form-label">
+                  Social Security Number (SSN) *
+                </label>
                 <div className="relative">
                   <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input
@@ -514,13 +572,18 @@ const EnhancedSignup = () => {
                     value={formData.ssn}
                     onChange={(e) => {
                       // Format SSN as user types
-                      let value = e.target.value.replace(/\D/g, '');
+                      let value = e.target.value.replace(/\D/g, "");
                       if (value.length >= 6) {
-                        value = value.slice(0, 3) + '-' + value.slice(3, 5) + '-' + value.slice(5, 9);
+                        value =
+                          value.slice(0, 3) +
+                          "-" +
+                          value.slice(3, 5) +
+                          "-" +
+                          value.slice(5, 9);
                       } else if (value.length >= 4) {
-                        value = value.slice(0, 3) + '-' + value.slice(3);
+                        value = value.slice(0, 3) + "-" + value.slice(3);
                       }
-                      setFormData(prev => ({ ...prev, ssn: value }));
+                      setFormData((prev) => ({ ...prev, ssn: value }));
                     }}
                     className="form-input pl-10"
                     placeholder="XXX-XX-XXXX"
@@ -529,7 +592,8 @@ const EnhancedSignup = () => {
                   />
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  Required for US residents. Your SSN is encrypted and stored securely.
+                  Required for US residents. Your SSN is encrypted and stored
+                  securely.
                 </p>
               </div>
             )}
@@ -562,7 +626,9 @@ const EnhancedSignup = () => {
             <h1 className="text-3xl font-bold text-white ml-3">InvestFlow</h1>
           </div>
           <p className="text-lg text-gray-300 max-w-2xl mx-auto">
-          Join thousands of investors building wealth with our smart investment platform          </p>
+            Join thousands of investors building wealth with our smart
+            investment platform{" "}
+          </p>
         </motion.div>
 
         {/* Progress Bar */}
@@ -573,15 +639,25 @@ const EnhancedSignup = () => {
           className="mb-8"
         >
           <div className="flex items-center justify-center space-x-2 mb-4">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-              currentStep >= 1 ? 'bg-[#d8ed36] text-black' : 'bg-gray-700 text-gray-400'
-            }`}>
+            <div
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
+                currentStep >= 1
+                  ? "bg-[#d8ed36] text-black"
+                  : "bg-gray-700 text-gray-400"
+              }`}
+            >
               1
             </div>
-            <div className={`h-1 w-16 rounded ${currentStep >= 2 ? 'bg-[#d8ed36]' : 'bg-gray-700'}`} />
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
-              currentStep >= 2 ? 'bg-[#d8ed36] text-black' : 'bg-gray-700 text-gray-400'
-            }`}>
+            <div
+              className={`h-1 w-16 rounded ${currentStep >= 2 ? "bg-[#d8ed36]" : "bg-gray-700"}`}
+            />
+            <div
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
+                currentStep >= 2
+                  ? "bg-[#d8ed36] text-black"
+                  : "bg-gray-700 text-gray-400"
+              }`}
+            >
               2
             </div>
           </div>
@@ -609,62 +685,62 @@ const EnhancedSignup = () => {
                 </p>
               </div>
 
-          {renderStepContent()}
+              {renderStepContent()}
 
-          {/* Error Message */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-6 bg-red-900/20 border border-red-500/30 rounded-lg p-4"
-            >
-              <div className="flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 text-red-400" />
-                <p className="text-sm text-red-400">{error}</p>
-              </div>
-            </motion.div>
-          )}
+              {/* Error Message */}
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-6 bg-red-900/20 border border-red-500/30 rounded-lg p-4"
+                >
+                  <div className="flex items-center space-x-2">
+                    <AlertCircle className="w-4 h-4 text-red-400" />
+                    <p className="text-sm text-red-400">{error}</p>
+                  </div>
+                </motion.div>
+              )}
 
-          {/* Navigation Buttons */}
-          <div className="flex items-center justify-between mt-8">
-            <button
-              type="button"
-              onClick={handlePrevious}
-              disabled={currentStep === 1 || isLoading}
-              className="px-6 py-3 text-gray-300 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2 inline" />
-              Previous
-            </button>
+              {/* Navigation Buttons */}
+              <div className="flex items-center justify-between mt-8">
+                <button
+                  type="button"
+                  onClick={handlePrevious}
+                  disabled={currentStep === 1 || isLoading}
+                  className="px-6 py-3 text-gray-300 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2 inline" />
+                  Previous
+                </button>
 
-            {currentStep < 2 ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={isLoading}
-                className="btn-primary px-6 py-3 disabled:opacity-50"
-              >
-                Next
-                <ArrowRight className="w-4 h-4 ml-2 inline" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={isLoading}
-                className="btn-primary w-full py-3 text-lg font-semibold disabled:opacity-50"
-              >
-                {isLoading ? (
-                  <LoadingSpinner size="sm" />
+                {currentStep < 2 ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={isLoading}
+                    className="btn-primary px-6 py-3 disabled:opacity-50"
+                  >
+                    Next
+                    <ArrowRight className="w-4 h-4 ml-2 inline" />
+                  </button>
                 ) : (
-                  <>
-                    Create Account
-                    <Check className="w-4 h-4 ml-2 inline" />
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={isLoading}
+                    className="btn-primary w-full py-3 text-lg font-semibold disabled:opacity-50"
+                  >
+                    {isLoading ? (
+                      <LoadingSpinner size="sm" />
+                    ) : (
+                      <>
+                        Create Account
+                        <Check className="w-4 h-4 ml-2 inline" />
+                      </>
+                    )}
+                  </button>
                 )}
-              </button>
-            )}
-          </div>
+              </div>
             </div>
           </div>
         </motion.div>
@@ -677,10 +753,10 @@ const EnhancedSignup = () => {
           className="text-center mt-8"
         >
           <p className="text-gray-300">
-            Already have an account?{' '}
+            Already have an account?{" "}
             <button
               type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate("/login")}
               className="text-[#d8ed36] hover:text-[#c4d630] font-medium transition-colors"
             >
               Sign in here

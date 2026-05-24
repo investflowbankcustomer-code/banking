@@ -31,6 +31,7 @@ import {
   Users,
   Sparkles,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { formatCurrency } from "../lib/appwrite";
@@ -273,19 +274,21 @@ const SectionHeader = ({
   title,
   subtitle,
   action,
+  compact = false,
 }: {
   icon: any;
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  compact?: boolean;
 }) => (
   <div
     style={{
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
-      marginBottom: "28px",
-      gap: "12px",
+      marginBottom: compact ? "16px" : "28px",
+      gap: "10px",
       flexWrap: "wrap" as const,
     }}
   >
@@ -295,16 +298,15 @@ const SectionHeader = ({
           width: "44px",
           height: "44px",
           borderRadius: "14px",
-          background:
-            "linear-gradient(135deg, rgba(139,92,246,0.25), rgba(236,72,153,0.25))",
-          border: "1px solid rgba(139,92,246,0.3)",
+          background: "rgba(216,237,54,0.1)",
+          border: "1px solid rgba(216,237,54,0.3)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <Icon size={20} style={{ color: "#a78bfa" }} />
+        <Icon size={20} style={{ color: "#d8ed36" }} />
       </div>
       <div>
         <h3
@@ -336,27 +338,35 @@ const SettingsRow = ({
   title,
   description,
   right,
+  compact = false,
 }: {
   icon?: any;
   title: string;
   description: string;
   right: React.ReactNode;
+  compact?: boolean;
 }) => (
   <div
     style={{
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
-      padding: "18px 20px",
+      padding: compact ? "13px 14px" : "18px 20px",
       background: "rgba(255,255,255,0.03)",
       border: "1px solid rgba(255,255,255,0.07)",
-      borderRadius: "16px",
-      gap: "16px",
+      borderRadius: "14px",
+      gap: "10px",
       flexWrap: "wrap" as const,
     }}
   >
     <div
-      style={{ display: "flex", alignItems: "center", gap: "14px", flex: 1 }}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        flex: 1,
+        minWidth: 0,
+      }}
     >
       {Icon && (
         <div
@@ -364,14 +374,14 @@ const SettingsRow = ({
             width: "36px",
             height: "36px",
             borderRadius: "10px",
-            background: "rgba(139,92,246,0.12)",
+            background: "rgba(216,237,54,0.1)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
           }}
         >
-          <Icon size={16} style={{ color: "#a78bfa" }} />
+          <Icon size={16} style={{ color: "#d8ed36" }} />
         </div>
       )}
       <div>
@@ -385,7 +395,7 @@ const SettingsRow = ({
         </div>
       </div>
     </div>
-    {right}
+    <div style={{ marginLeft: "auto", flexShrink: 0 }}>{right}</div>
   </div>
 );
 
@@ -407,6 +417,7 @@ const Settings = () => {
     deletePaymentMethod,
     setDefaultPaymentMethod,
     getPaymentMethodTypes,
+    logout,
   } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -422,6 +433,8 @@ const Settings = () => {
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280,
   );
+  // Mobile: show the nav menu (true) or a section's content (false)
+  const [mobileShowMenu, setMobileShowMenu] = useState(true);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
@@ -468,7 +481,10 @@ const Settings = () => {
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab === "payment") setActiveTab("payment");
+    if (tab === "payment") {
+      setActiveTab("payment");
+      setMobileShowMenu(false);
+    }
     fetchPaymentMethodTypes();
   }, [searchParams]);
 
@@ -621,12 +637,42 @@ const Settings = () => {
   const isTablet = windowWidth < 960;
 
   const tabs = [
-    { id: "profile", name: "Profile", icon: User },
-    { id: "notifications", name: "Notifications", icon: Bell },
-    { id: "security", name: "Security", icon: Shield },
-    { id: "payment", name: "Payment", icon: CreditCard },
-    { id: "referrals", name: "Referrals", icon: Users },
-    { id: "preferences", name: "Preferences", icon: Globe },
+    {
+      id: "profile",
+      name: "Profile",
+      icon: User,
+      desc: "Personal info & profile photo",
+    },
+    {
+      id: "notifications",
+      name: "Notifications",
+      icon: Bell,
+      desc: "Alerts & notification settings",
+    },
+    {
+      id: "security",
+      name: "Security",
+      icon: Shield,
+      desc: "Password & login history",
+    },
+    {
+      id: "payment",
+      name: "Payment",
+      icon: CreditCard,
+      desc: "Manage withdrawal accounts",
+    },
+    {
+      id: "referrals",
+      name: "Referrals",
+      icon: Users,
+      desc: "Refer friends, earn rewards",
+    },
+    {
+      id: "preferences",
+      name: "Preferences",
+      icon: Globe,
+      desc: "Theme, currency & display",
+    },
   ];
 
   const handleAddPaymentMethod = async () => {
@@ -743,8 +789,8 @@ const Settings = () => {
             placeholder={placeholder}
             style={S.input}
             onFocus={(e) => {
-              e.target.style.borderColor = "rgba(139,92,246,0.6)";
-              e.target.style.boxShadow = "0 0 0 3px rgba(139,92,246,0.12)";
+              e.target.style.borderColor = "rgba(216,237,54,0.6)";
+              e.target.style.boxShadow = "0 0 0 3px rgba(216,237,54,0.1)";
             }}
             onBlur={(e) => {
               e.target.style.borderColor = "rgba(255,255,255,0.1)";
@@ -772,7 +818,13 @@ const Settings = () => {
   );
 
   return (
-    <div style={{ ...S.root, padding: isMobile ? "1rem" : "2rem 1.5rem" }}>
+    <div
+      style={{
+        ...S.root,
+        padding: isMobile ? "1rem" : "2rem 1.5rem",
+        overflowX: "hidden",
+      }}
+    >
       {/* Ambient background orbs */}
       <div
         style={{
@@ -840,7 +892,7 @@ const Settings = () => {
                 marginBottom: "6px",
               }}
             >
-              <Sparkles size={20} style={{ color: "#a78bfa" }} />
+              <Sparkles size={20} style={{ color: "#d8ed36" }} />
               <span
                 style={{
                   fontSize: "0.75rem",
@@ -874,7 +926,13 @@ const Settings = () => {
             </p>
           </div>
           <button
-            onClick={() => navigate("/dashboard")}
+            onClick={() => {
+              if (isMobile && !mobileShowMenu) {
+                setMobileShowMenu(true);
+              } else {
+                navigate("/dashboard");
+              }
+            }}
             style={{ ...S.btnSecondary, fontSize: "0.8rem" }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.background = "rgba(255,255,255,0.1)")
@@ -884,246 +942,1200 @@ const Settings = () => {
             }
           >
             <ArrowLeft size={15} />
-            {!isMobile && <span>Dashboard</span>}
+            {isMobile ? (
+              !mobileShowMenu && <span>Back</span>
+            ) : (
+              <span>Dashboard</span>
+            )}
           </button>
         </motion.div>
 
-        {isMobile && (
-          <div
+        {/* ── Mobile: Navigation Menu ── */}
+        {isMobile && mobileShowMenu && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
             style={{
-              overflowX: "auto",
-              marginBottom: "20px",
-              paddingBottom: "4px",
+              ...S.glassCard,
+              overflow: "hidden",
+              marginBottom: "0",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                gap: "8px",
-                minWidth: "max-content",
-                padding: "2px",
-              }}
-            >
-              {tabs.map((tab) => {
-                const TabIcon = tab.icon;
-                const tabActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      padding: "9px 16px",
-                      borderRadius: "12px",
-                      border: "none",
-                      cursor: "pointer",
-                      background: tabActive
-                        ? "rgba(216,237,54,0.18)"
-                        : "rgba(255,255,255,0.05)",
-                      color: tabActive ? "#d8ed36" : "#7070a0",
-                      fontWeight: tabActive ? 700 : 500,
-                      fontSize: "0.82rem",
-                      boxShadow: tabActive
-                        ? "inset 0 0 0 1px rgba(216,237,54,0.35)"
-                        : "inset 0 0 0 1px rgba(255,255,255,0.07)",
-                      whiteSpace: "nowrap" as const,
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    <TabIcon
-                      size={14}
-                      style={{
-                        color: tabActive ? "#d8ed36" : "#505070",
-                        flexShrink: 0,
-                      }}
-                    />
-                    {tab.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: isMobile ? "1fr" : "240px 1fr",
-            gap: "24px",
-            alignItems: "start",
-          }}
-        >
-          {/* ── Sidebar ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            style={{ display: isMobile ? "none" : "block" }}
-          >
-            <div style={{ ...S.glassCard, padding: "8px" }}>
-              {/* Avatar mini */}
-              <div
-                style={{
-                  padding: "16px 12px 20px",
-                  borderBottom: "1px solid rgba(255,255,255,0.06)",
-                  marginBottom: "8px",
-                }}
-              >
-                <div
-                  style={{ display: "flex", alignItems: "center", gap: "12px" }}
+            {tabs.map((tab, i) => {
+              const Icon = tab.icon;
+              const isLast = i === tabs.length - 1;
+              return (
+                <motion.button
+                  key={tab.id}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.04 }}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setMobileShowMenu(false);
+                  }}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "16px",
+                    padding: "16px 18px",
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: isLast
+                      ? "none"
+                      : "1px solid rgba(255,255,255,0.06)",
+                    cursor: "pointer",
+                    textAlign: "left" as const,
+                    transition: "background 0.15s",
+                  }}
+                  onTouchStart={(e) =>
+                    (e.currentTarget.style.background = "rgba(216,237,54,0.07)")
+                  }
+                  onTouchEnd={(e) =>
+                    (e.currentTarget.style.background = "transparent")
+                  }
                 >
+                  {/* Icon bubble */}
                   <div
                     style={{
-                      width: "42px",
-                      height: "42px",
+                      width: "44px",
+                      height: "44px",
                       borderRadius: "12px",
-                      background: "linear-gradient(135deg,#8b5cf6,#ec4899)",
+                      background: "rgba(216,237,54,0.1)",
+                      border: "1px solid rgba(216,237,54,0.28)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      fontSize: "1.1rem",
-                      fontWeight: 800,
-                      color: "#fff",
-                      overflow: "hidden",
                       flexShrink: 0,
                     }}
                   >
-                    {previewUrl ||
-                    (profilePicture && typeof profilePicture === "string") ? (
-                      <img
-                        src={
-                          previewUrl ||
-                          (typeof profilePicture === "string"
-                            ? profilePicture
-                            : "")
-                        }
-                        alt=""
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    ) : (
-                      (userProfile?.name || user?.name || "U")
-                        .charAt(0)
-                        .toUpperCase()
-                    )}
+                    <Icon size={20} style={{ color: "#d8ed36" }} />
                   </div>
-                  <div style={{ overflow: "hidden" }}>
+
+                  {/* Title + description */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        fontWeight: 700,
-                        fontSize: "0.85rem",
+                        fontWeight: 600,
+                        fontSize: "0.95rem",
                         color: "#f0f0fa",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
+                        marginBottom: "2px",
                       }}
                     >
-                      {userProfile?.name || user?.name || "User"}
+                      {tab.name}
                     </div>
-                    <div style={{ fontSize: "0.72rem", color: "#7070a0" }}>
-                      {userProfile?.status === "active"
-                        ? "✦ Active"
-                        : "Inactive"}
+                    <div
+                      style={{
+                        fontSize: "0.78rem",
+                        color: "#6060a0",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap" as const,
+                      }}
+                    >
+                      {tab.desc}
+                    </div>
+                  </div>
+
+                  {/* Chevron */}
+                  <ChevronRight
+                    size={18}
+                    style={{ color: "#4040a0", flexShrink: 0 }}
+                  />
+                </motion.button>
+              );
+            })}
+
+            {/* Logout row */}
+            <div
+              style={{
+                borderTop: "1px solid rgba(255,255,255,0.06)",
+                margin: "4px 0 0",
+              }}
+            >
+              <motion.button
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: tabs.length * 0.04 }}
+                onClick={async () => {
+                  await logout();
+                  navigate("/");
+                }}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "16px",
+                  padding: "16px 18px",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  textAlign: "left" as const,
+                  transition: "background 0.15s",
+                }}
+                onTouchStart={(e) =>
+                  (e.currentTarget.style.background = "rgba(239,68,68,0.08)")
+                }
+                onTouchEnd={(e) =>
+                  (e.currentTarget.style.background = "transparent")
+                }
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.background = "rgba(239,68,68,0.08)")
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.background = "transparent")
+                }
+              >
+                <div
+                  style={{
+                    width: "44px",
+                    height: "44px",
+                    borderRadius: "12px",
+                    background: "rgba(239,68,68,0.12)",
+                    border: "1px solid rgba(239,68,68,0.2)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <LogOut size={20} style={{ color: "#f87171" }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: "0.95rem",
+                      color: "#f87171",
+                      marginBottom: "2px",
+                    }}
+                  >
+                    Log Out
+                  </div>
+                  <div style={{ fontSize: "0.78rem", color: "#905050" }}>
+                    Sign out of your account
+                  </div>
+                </div>
+                <ChevronRight
+                  size={18}
+                  style={{ color: "#803030", flexShrink: 0 }}
+                />
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── Main layout: sidebar (desktop) + content ── */}
+        {(!isMobile || !mobileShowMenu) && (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: isMobile ? "1fr" : "240px 1fr",
+              gap: "24px",
+              alignItems: "start",
+            }}
+          >
+            {/* ── Sidebar ── */}
+            <motion.div
+              initial={{ opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              style={{ display: isMobile ? "none" : "block" }}
+            >
+              <div style={{ ...S.glassCard, padding: "8px" }}>
+                {/* Avatar mini */}
+                <div
+                  style={{
+                    padding: "16px 12px 20px",
+                    borderBottom: "1px solid rgba(255,255,255,0.06)",
+                    marginBottom: "8px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "12px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "42px",
+                        height: "42px",
+                        borderRadius: "12px",
+                        background: "linear-gradient(135deg,#8b5cf6,#ec4899)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "1.1rem",
+                        fontWeight: 800,
+                        color: "#fff",
+                        overflow: "hidden",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {previewUrl ||
+                      (profilePicture && typeof profilePicture === "string") ? (
+                        <img
+                          src={
+                            previewUrl ||
+                            (typeof profilePicture === "string"
+                              ? profilePicture
+                              : "")
+                          }
+                          alt=""
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
+                        />
+                      ) : (
+                        (userProfile?.name || user?.name || "U")
+                          .charAt(0)
+                          .toUpperCase()
+                      )}
+                    </div>
+                    <div style={{ overflow: "hidden" }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: "0.85rem",
+                          color: "#f0f0fa",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {userProfile?.name || user?.name || "User"}
+                      </div>
+                      <div style={{ fontSize: "0.72rem", color: "#7070a0" }}>
+                        {userProfile?.status === "active"
+                          ? "✦ Active"
+                          : "Inactive"}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <nav>
-                {tabs.map((tab, i) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.05 * i }}
-                      onClick={() => setActiveTab(tab.id)}
+                <nav>
+                  {tabs.map((tab, i) => {
+                    const Icon = tab.icon;
+                    const active = activeTab === tab.id;
+                    return (
+                      <motion.button
+                        key={tab.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.05 * i }}
+                        onClick={() => setActiveTab(tab.id)}
+                        style={{
+                          width: "100%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          padding: "11px 14px",
+                          borderRadius: "12px",
+                          border: "none",
+                          cursor: "pointer",
+                          background: active
+                            ? "rgba(216,237,54,0.1)"
+                            : "transparent",
+                          color: active ? "#d8ed36" : "#7070a0",
+                          fontWeight: active ? 700 : 500,
+                          fontSize: "0.85rem",
+                          marginBottom: "2px",
+                          transition: "all 0.2s",
+                          outline: "none",
+                          boxShadow: active
+                            ? "inset 0 0 0 1px rgba(216,237,54,0.4)"
+                            : "none",
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!active)
+                            e.currentTarget.style.background =
+                              "rgba(255,255,255,0.04)";
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!active)
+                            e.currentTarget.style.background = "transparent";
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                          }}
+                        >
+                          <Icon
+                            size={16}
+                            style={{ color: active ? "#d8ed36" : "#505070" }}
+                          />
+                          {tab.name}
+                        </span>
+                        {active && (
+                          <ChevronRight
+                            size={14}
+                            style={{ color: "#d8ed36" }}
+                          />
+                        )}
+                      </motion.button>
+                    );
+                  })}
+                  {/* Logout button */}
+                  <div
+                    style={{
+                      marginTop: "8px",
+                      borderTop: "1px solid rgba(255,255,255,0.06)",
+                      paddingTop: "8px",
+                    }}
+                  >
+                    <button
+                      onClick={async () => {
+                        await logout();
+                        navigate("/");
+                      }}
                       style={{
                         width: "100%",
                         display: "flex",
                         alignItems: "center",
-                        justifyContent: "space-between",
+                        gap: "10px",
                         padding: "11px 14px",
                         borderRadius: "12px",
                         border: "none",
                         cursor: "pointer",
-                        background: active
-                          ? "rgba(216,237,54,0.18)"
-                          : "transparent",
-                        color: active ? "#d8ed36" : "#7070a0",
-                        fontWeight: active ? 700 : 500,
+                        background: "transparent",
+                        color: "#f87171",
+                        fontWeight: 500,
                         fontSize: "0.85rem",
-                        marginBottom: "2px",
-                        transition: "all 0.2s",
+                        transition: "background 0.2s",
                         outline: "none",
-                        boxShadow: active
-                          ? "inset 0 0 0 1px rgba(216,237,54,0.3)"
-                          : "none",
                       }}
-                      onMouseEnter={(e) => {
-                        if (!active)
-                          e.currentTarget.style.background =
-                            "rgba(255,255,255,0.04)";
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!active)
-                          e.currentTarget.style.background = "transparent";
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.background =
+                          "rgba(239,68,68,0.08)")
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.background = "transparent")
+                      }
+                    >
+                      <LogOut
+                        size={16}
+                        style={{ color: "#f87171", flexShrink: 0 }}
+                      />
+                      Log Out
+                    </button>
+                  </div>
+                </nav>
+              </div>
+            </motion.div>
+
+            {/* ── Main Content ── */}
+            <motion.div
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {/* ════════════ PROFILE ════════════ */}
+                  {activeTab === "profile" && (
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: isTablet ? "1fr" : "1fr 320px",
+                        gap: "20px",
                       }}
                     >
-                      <span
+                      {/* Personal Info */}
+                      <div
                         style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "10px",
+                          ...S.glassCard,
+                          padding: isMobile ? "16px" : "28px",
                         }}
                       >
-                        <Icon
-                          size={16}
-                          style={{ color: active ? "#d8ed36" : "#505070" }}
+                        <SectionHeader
+                          icon={User}
+                          title="Personal Information"
+                          subtitle="Update your account details"
+                          compact={isMobile}
+                          action={
+                            !isEditing ? (
+                              <button
+                                style={S.btnSecondary}
+                                onClick={() => setIsEditing(true)}
+                              >
+                                <Edit3 size={15} /> Edit
+                              </button>
+                            ) : (
+                              <div style={{ display: "flex", gap: "8px" }}>
+                                <button
+                                  style={S.btnSuccess}
+                                  onClick={handleSave}
+                                  disabled={isLoading}
+                                >
+                                  {isLoading ? (
+                                    <LoadingSpinner size="sm" />
+                                  ) : (
+                                    <Check size={15} />
+                                  )}
+                                </button>
+                                <button
+                                  style={S.btnSecondary}
+                                  onClick={handleCancel}
+                                >
+                                  <X size={15} />
+                                </button>
+                              </div>
+                            )
+                          }
                         />
-                        {tab.name}
-                      </span>
-                      {active && (
-                        <ChevronRight size={14} style={{ color: "#d8ed36" }} />
-                      )}
-                    </motion.button>
-                  );
-                })}
-              </nav>
-            </div>
-          </motion.div>
 
-          {/* ── Main Content ── */}
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3 }}
-              >
-                {/* ════════════ PROFILE ════════════ */}
-                {activeTab === "profile" && (
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: isTablet ? "1fr" : "1fr 320px",
-                      gap: "20px",
-                    }}
-                  >
-                    {/* Personal Info */}
+                        {/* Avatar */}
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: isMobile ? "column" : "row",
+                            alignItems: isMobile ? "center" : "flex-start",
+                            gap: isMobile ? "16px" : "24px",
+                            marginBottom: "28px",
+                            padding: isMobile ? "16px" : "20px",
+                            background: "rgba(139,92,246,0.06)",
+                            borderRadius: "16px",
+                            border: "1px solid rgba(139,92,246,0.15)",
+                            textAlign: isMobile ? "center" : ("left" as any),
+                          }}
+                        >
+                          <div style={{ position: "relative", flexShrink: 0 }}>
+                            <div
+                              style={{
+                                width: "80px",
+                                height: "80px",
+                                borderRadius: "50%",
+                                background:
+                                  "linear-gradient(135deg,#8b5cf6,#ec4899)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: "2rem",
+                                fontWeight: 800,
+                                color: "#fff",
+                                overflow: "hidden",
+                                border: "3px solid rgba(139,92,246,0.4)",
+                              }}
+                            >
+                              {previewUrl ||
+                              (profilePicture &&
+                                typeof profilePicture === "string") ? (
+                                <img
+                                  src={
+                                    previewUrl ||
+                                    (typeof profilePicture === "string"
+                                      ? profilePicture
+                                      : "")
+                                  }
+                                  alt=""
+                                  style={{
+                                    width: "100%",
+                                    height: "100%",
+                                    objectFit: "cover",
+                                  }}
+                                />
+                              ) : (
+                                (userProfile?.name || user?.name || "U")
+                                  .charAt(0)
+                                  .toUpperCase()
+                              )}
+                            </div>
+                            <div
+                              style={{
+                                position: "absolute",
+                                bottom: 0,
+                                right: 0,
+                                width: "24px",
+                                height: "24px",
+                                borderRadius: "50%",
+                                background:
+                                  "linear-gradient(135deg,#8b5cf6,#ec4899)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                              }}
+                              onClick={() => fileInputRef.current?.click()}
+                            >
+                              <Camera size={12} style={{ color: "#fff" }} />
+                            </div>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                fontSize: "1.1rem",
+                                color: "#f0f0fa",
+                              }}
+                            >
+                              {userProfile?.name || user?.name}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "0.8rem",
+                                color: "#7070a0",
+                                marginBottom: "12px",
+                              }}
+                            >
+                              {user?.email}
+                            </div>
+                            <input
+                              ref={fileInputRef}
+                              type="file"
+                              accept="image/*"
+                              onChange={handleFileSelect}
+                              style={{ display: "none" }}
+                            />
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "6px",
+                                flexWrap: "wrap",
+                                justifyContent: isMobile
+                                  ? "center"
+                                  : "flex-start",
+                              }}
+                            >
+                              <button
+                                style={{
+                                  ...S.btnSecondary,
+                                  fontSize: "0.75rem",
+                                  padding: "6px 12px",
+                                }}
+                                onClick={() => fileInputRef.current?.click()}
+                              >
+                                <Upload size={13} />{" "}
+                                {previewUrl ? "Change" : "Upload"}
+                              </button>
+                              {(previewUrl || profilePicture) && (
+                                <button
+                                  style={{
+                                    ...S.btnDanger,
+                                    padding: "6px 12px",
+                                    fontSize: "0.75rem",
+                                  }}
+                                  onClick={handleRemovePicture}
+                                  disabled={isUploading}
+                                >
+                                  <Trash2 size={13} /> Remove
+                                </button>
+                              )}
+                              {previewUrl && (
+                                <button
+                                  style={{
+                                    ...S.btnPrimary,
+                                    fontSize: "0.75rem",
+                                    padding: "6px 12px",
+                                  }}
+                                  onClick={handleUploadPicture}
+                                  disabled={isUploading}
+                                >
+                                  {isUploading ? (
+                                    <LoadingSpinner size="sm" />
+                                  ) : (
+                                    <>
+                                      <Check size={13} /> Save
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Form Grid */}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                            gap: "18px",
+                          }}
+                        >
+                          <Field
+                            label="Display Name"
+                            icon={User}
+                            editing={isEditing}
+                            name="name"
+                            value={editData.name}
+                            display={userProfile?.name}
+                            placeholder="Your name"
+                          />
+                          <Field
+                            label="Phone Number"
+                            icon={Mail}
+                            editing={isEditing}
+                            name="phone"
+                            type="tel"
+                            value={editData.phone}
+                            display={userProfile?.phone}
+                            placeholder="+1 (555) 000-0000"
+                          />
+
+                          <div>
+                            <label style={S.label}>Email Address</label>
+                            <div style={S.fieldDisplay}>
+                              <Mail size={15} style={{ color: "#7070a0" }} />
+                              {user?.email || "Not provided"}
+                            </div>
+                            <p
+                              style={{
+                                fontSize: "0.7rem",
+                                color: "#505070",
+                                marginTop: "4px",
+                              }}
+                            >
+                              Cannot be changed
+                            </p>
+                          </div>
+
+                          <div>
+                            <label style={S.label}>Member Since</label>
+                            <div style={S.fieldDisplay}>
+                              <Calendar
+                                size={15}
+                                style={{ color: "#7070a0" }}
+                              />
+                              {joinDate}
+                            </div>
+                          </div>
+
+                          <div>
+                            <label style={S.label}>Account Status</label>
+                            <div style={S.fieldDisplay}>
+                              <Shield size={15} style={{ color: "#10b981" }} />
+                              <span
+                                style={{ color: "#34d399", fontWeight: 600 }}
+                              >
+                                {userProfile?.status === "active"
+                                  ? "Active"
+                                  : "Inactive"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label style={S.label}>Account Number</label>
+                            <div
+                              style={{
+                                ...S.fieldDisplay,
+                                justifyContent: "space-between",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "8px",
+                                }}
+                              >
+                                <Hash size={15} style={{ color: "#7070a0" }} />
+                                <span
+                                  style={{
+                                    fontFamily: "monospace",
+                                    fontWeight: 700,
+                                    fontSize: "0.95rem",
+                                  }}
+                                >
+                                  {userProfile?.accountNumber || "Not assigned"}
+                                </span>
+                              </span>
+                              {userProfile?.accountNumber && (
+                                <button
+                                  onClick={() =>
+                                    navigator.clipboard.writeText(
+                                      userProfile.accountNumber,
+                                    )
+                                  }
+                                  style={{
+                                    fontSize: "0.72rem",
+                                    color: "#a78bfa",
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  Copy
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <Field
+                            label="First Name"
+                            icon={User}
+                            editing={isEditing}
+                            name="firstName"
+                            value={editData.firstName}
+                            display={userProfile?.personalInfo?.firstName}
+                            placeholder="First name"
+                          />
+                          <Field
+                            label="Last Name"
+                            icon={User}
+                            editing={isEditing}
+                            name="lastName"
+                            value={editData.lastName}
+                            display={userProfile?.personalInfo?.lastName}
+                            placeholder="Last name"
+                          />
+                          <Field
+                            label="Date of Birth"
+                            icon={Calendar}
+                            editing={isEditing}
+                            name="dateOfBirth"
+                            type="date"
+                            value={editData.dateOfBirth}
+                            display={userProfile?.personalInfo?.dateOfBirth}
+                          />
+                          <Field
+                            label="Occupation"
+                            icon={Briefcase}
+                            editing={isEditing}
+                            name="occupation"
+                            value={editData.occupation}
+                            display={userProfile?.personalInfo?.occupation}
+                            placeholder="Your occupation"
+                          />
+                          <Field
+                            label="Annual Income"
+                            icon={DollarSign}
+                            editing={isEditing}
+                            name="annualIncome"
+                            type="number"
+                            value={editData.annualIncome}
+                            display={
+                              userProfile?.personalInfo?.annualIncome
+                                ? formatCurrency(
+                                    userProfile.personalInfo.annualIncome,
+                                  )
+                                : undefined
+                            }
+                            placeholder="Annual income"
+                          />
+                          <Field
+                            label="Address"
+                            icon={MapPin}
+                            editing={isEditing}
+                            name="address"
+                            value={editData.address}
+                            display={userProfile?.personalInfo?.address}
+                            placeholder="Street address"
+                          />
+                          <Field
+                            label="City"
+                            icon={MapPin}
+                            editing={isEditing}
+                            name="city"
+                            value={editData.city}
+                            display={userProfile?.personalInfo?.city}
+                            placeholder="City"
+                          />
+                          <Field
+                            label="State"
+                            icon={MapPin}
+                            editing={isEditing}
+                            name="state"
+                            value={editData.state}
+                            display={userProfile?.personalInfo?.state}
+                            placeholder="State"
+                          />
+                          <Field
+                            label="ZIP Code"
+                            icon={Hash}
+                            editing={isEditing}
+                            name="zipCode"
+                            value={editData.zipCode}
+                            display={userProfile?.personalInfo?.zipCode}
+                            placeholder="ZIP"
+                          />
+
+                          <div>
+                            <label style={S.label}>Country</label>
+                            {isEditing ? (
+                              <select
+                                name="country"
+                                style={S.select}
+                                value={editData.country}
+                                onChange={handleEditChange}
+                              >
+                                <option value="">Select country</option>
+                                {[
+                                  "US",
+                                  "CA",
+                                  "UK",
+                                  "AU",
+                                  "DE",
+                                  "FR",
+                                  "IT",
+                                  "ES",
+                                  "NL",
+                                  "SE",
+                                  "NO",
+                                  "DK",
+                                  "FI",
+                                  "CH",
+                                  "AT",
+                                  "BE",
+                                  "IE",
+                                  "PT",
+                                  "GR",
+                                  "LU",
+                                  "MT",
+                                  "CY",
+                                  "EE",
+                                  "LV",
+                                  "LT",
+                                  "PL",
+                                  "CZ",
+                                  "SK",
+                                  "SI",
+                                  "HU",
+                                  "RO",
+                                  "BG",
+                                  "HR",
+                                  "Other",
+                                ].map((c) => (
+                                  <option key={c} value={c}>
+                                    {c}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div style={S.fieldDisplay}>
+                                <MapPin
+                                  size={15}
+                                  style={{ color: "#7070a0" }}
+                                />
+                                {userProfile?.personalInfo?.country ||
+                                  "Not provided"}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* SSN */}
+                          <div>
+                            <label style={S.label}>
+                              Social Security Number
+                            </label>
+                            {isEditing ? (
+                              <div style={{ position: "relative" }}>
+                                <input
+                                  name="ssn"
+                                  type={showSSN ? "text" : "password"}
+                                  style={{ ...S.input, paddingRight: "42px" }}
+                                  value={editData.ssn}
+                                  onChange={handleEditChange}
+                                  placeholder="XXX-XX-XXXX"
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor =
+                                      "rgba(216,237,54,0.6)";
+                                    e.target.style.boxShadow =
+                                      "0 0 0 3px rgba(216,237,54,0.1)";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor =
+                                      "rgba(255,255,255,0.1)";
+                                    e.target.style.boxShadow = "none";
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowSSN(!showSSN)}
+                                  style={{
+                                    position: "absolute",
+                                    right: "12px",
+                                    top: "50%",
+                                    transform: "translateY(-50%)",
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    color: "#7070a0",
+                                  }}
+                                >
+                                  {showSSN ? (
+                                    <EyeOff size={16} />
+                                  ) : (
+                                    <Eye size={16} />
+                                  )}
+                                </button>
+                              </div>
+                            ) : (
+                              <div style={S.fieldDisplay}>
+                                <Shield
+                                  size={15}
+                                  style={{ color: "#7070a0" }}
+                                />
+                                {userProfile?.personalInfo?.ssn
+                                  ? "•••-••-••••"
+                                  : "Not provided"}
+                              </div>
+                            )}
+                          </div>
+
+                          <div>
+                            <label style={S.label}>ID Type</label>
+                            {isEditing ? (
+                              <select
+                                name="idType"
+                                style={S.select}
+                                value={editData.idType}
+                                onChange={handleEditChange}
+                              >
+                                <option value="">Select ID type</option>
+                                <option value="drivers-license">
+                                  Driver's License
+                                </option>
+                                <option value="passport">Passport</option>
+                                <option value="state-id">State ID</option>
+                                <option value="national-id">National ID</option>
+                              </select>
+                            ) : (
+                              <div style={S.fieldDisplay}>
+                                <FileText
+                                  size={15}
+                                  style={{ color: "#7070a0" }}
+                                />
+                                {userProfile?.personalInfo?.idType ||
+                                  "Not provided"}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Secret Phrase */}
+                          <div>
+                            <label style={S.label}>Secret Phrase</label>
+                            {isEditing ? (
+                              <div style={{ position: "relative" }}>
+                                <input
+                                  name="secretPhrase"
+                                  type={showSecretPhrase ? "text" : "password"}
+                                  style={{ ...S.input, paddingRight: "42px" }}
+                                  value={editData.secretPhrase}
+                                  onChange={handleEditChange}
+                                  placeholder="Your secret phrase"
+                                  onFocus={(e) => {
+                                    e.target.style.borderColor =
+                                      "rgba(216,237,54,0.6)";
+                                    e.target.style.boxShadow =
+                                      "0 0 0 3px rgba(216,237,54,0.1)";
+                                  }}
+                                  onBlur={(e) => {
+                                    e.target.style.borderColor =
+                                      "rgba(255,255,255,0.1)";
+                                    e.target.style.boxShadow = "none";
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setShowSecretPhrase(!showSecretPhrase)
+                                  }
+                                  style={{
+                                    position: "absolute",
+                                    right: "12px",
+                                    top: "50%",
+                                    transform: "translateY(-50%)",
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    color: "#7070a0",
+                                  }}
+                                >
+                                  {showSecretPhrase ? (
+                                    <EyeOff size={16} />
+                                  ) : (
+                                    <Eye size={16} />
+                                  )}
+                                </button>
+                              </div>
+                            ) : (
+                              <div style={S.fieldDisplay}>
+                                <Key size={15} style={{ color: "#7070a0" }} />
+                                {userProfile?.secretPhrase
+                                  ? "••••••••"
+                                  : "Not provided"}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Side cards */}
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "20px",
+                        }}
+                      >
+                        {/* Investment Plan */}
+                        <div style={{ ...S.glassCard, padding: "24px" }}>
+                          <SectionHeader
+                            icon={TrendingUp}
+                            title="Investment Plan"
+                            subtitle="Current subscription"
+                            compact={isMobile}
+                          />
+                          {userPlan ? (
+                            <div style={{ textAlign: "center" }}>
+                              <div
+                                style={{
+                                  fontWeight: 800,
+                                  fontSize: "1.2rem",
+                                  color: "#f0f0fa",
+                                }}
+                              >
+                                {userPlan.name}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: "2.5rem",
+                                  fontWeight: 900,
+                                  ...S.accentGradientText,
+                                  margin: "8px 0 4px",
+                                }}
+                              >
+                                {userPlan.interestRate}%
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: "0.75rem",
+                                  color: "#7070a0",
+                                  marginBottom: "16px",
+                                }}
+                              >
+                                Monthly Interest Rate
+                              </div>
+                              {userPlan.features.map((f: any, i: number) => (
+                                <div
+                                  key={i}
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    fontSize: "0.82rem",
+                                    color: "#9090b0",
+                                    marginBottom: "6px",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      width: "6px",
+                                      height: "6px",
+                                      borderRadius: "50%",
+                                      background: "#10b981",
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  {f}
+                                </div>
+                              ))}
+                              <button
+                                style={{
+                                  ...S.btnPrimary,
+                                  width: "100%",
+                                  justifyContent: "center",
+                                  marginTop: "16px",
+                                }}
+                              >
+                                Upgrade Plan
+                              </button>
+                            </div>
+                          ) : (
+                            <p
+                              style={{
+                                textAlign: "center",
+                                color: "#7070a0",
+                                fontSize: "0.85rem",
+                              }}
+                            >
+                              No plan selected
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Portfolio Summary */}
+                        <div style={{ ...S.glassCard, padding: "24px" }}>
+                          <h3
+                            style={{
+                              margin: "0 0 20px",
+                              fontSize: "0.95rem",
+                              fontWeight: 700,
+                              color: "#f0f0fa",
+                            }}
+                          >
+                            Portfolio Summary
+                          </h3>
+                          {[
+                            {
+                              label: "Total Invested",
+                              value: formatCurrency(totalInvested),
+                              color: "#a78bfa",
+                            },
+                            {
+                              label: "Active Investments",
+                              value: activeInvestments,
+                              color: "#34d399",
+                            },
+                            {
+                              label: "Account Type",
+                              value: userPlan?.name || "Standard",
+                              color: "#f472b6",
+                            },
+                          ].map((item) => (
+                            <div
+                              key={item.label}
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                padding: "12px 0",
+                                borderBottom:
+                                  "1px solid rgba(255,255,255,0.05)",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: "0.82rem",
+                                  color: "#7070a0",
+                                }}
+                              >
+                                {item.label}
+                              </span>
+                              <span
+                                style={{
+                                  fontWeight: 700,
+                                  fontSize: "0.9rem",
+                                  color: item.color,
+                                }}
+                              >
+                                {item.value}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ════════════ NOTIFICATIONS ════════════ */}
+                  {activeTab === "notifications" && (
                     <div
                       style={{
                         ...S.glassCard,
@@ -1131,1351 +2143,611 @@ const Settings = () => {
                       }}
                     >
                       <SectionHeader
-                        icon={User}
-                        title="Personal Information"
-                        subtitle="Update your account details"
-                        action={
-                          !isEditing ? (
-                            <button
-                              style={S.btnSecondary}
-                              onClick={() => setIsEditing(true)}
-                            >
-                              <Edit3 size={15} /> Edit
-                            </button>
-                          ) : (
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <button
-                                style={S.btnSuccess}
-                                onClick={handleSave}
-                                disabled={isLoading}
-                              >
-                                {isLoading ? (
-                                  <LoadingSpinner size="sm" />
-                                ) : (
-                                  <Check size={15} />
-                                )}
-                              </button>
-                              <button
-                                style={S.btnSecondary}
-                                onClick={handleCancel}
-                              >
-                                <X size={15} />
-                              </button>
-                            </div>
-                          )
-                        }
+                        icon={Bell}
+                        title="Notifications"
+                        subtitle="Choose how you want to be notified"
+                        compact={isMobile}
                       />
-
-                      {/* Avatar */}
                       <div
                         style={{
                           display: "flex",
-                          flexDirection: isMobile ? "column" : "row",
-                          alignItems: isMobile ? "center" : "flex-start",
-                          gap: isMobile ? "16px" : "24px",
-                          marginBottom: "28px",
-                          padding: isMobile ? "16px" : "20px",
-                          background: "rgba(139,92,246,0.06)",
-                          borderRadius: "16px",
-                          border: "1px solid rgba(139,92,246,0.15)",
-                          textAlign: isMobile ? "center" : ("left" as any),
+                          flexDirection: "column",
+                          gap: "12px",
                         }}
                       >
-                        <div style={{ position: "relative", flexShrink: 0 }}>
-                          <div
-                            style={{
-                              width: "80px",
-                              height: "80px",
-                              borderRadius: "50%",
-                              background:
-                                "linear-gradient(135deg,#8b5cf6,#ec4899)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "2rem",
-                              fontWeight: 800,
-                              color: "#fff",
-                              overflow: "hidden",
-                              border: "3px solid rgba(139,92,246,0.4)",
-                            }}
-                          >
-                            {previewUrl ||
-                            (profilePicture &&
-                              typeof profilePicture === "string") ? (
-                              <img
-                                src={
-                                  previewUrl ||
-                                  (typeof profilePicture === "string"
-                                    ? profilePicture
-                                    : "")
-                                }
-                                alt=""
+                        <SettingsRow
+                          icon={Mail}
+                          title="Email Notifications"
+                          description="Receive updates and alerts via email"
+                          compact={isMobile}
+                          right={
+                            <Toggle
+                              checked={notifications.email}
+                              onChange={(v) =>
+                                setNotifications((p) => ({ ...p, email: v }))
+                              }
+                            />
+                          }
+                        />
+                        <SettingsRow
+                          icon={Bell}
+                          title="Push Notifications"
+                          compact={isMobile}
+                          description="Receive push notifications in browser"
+                          right={
+                            <Toggle
+                              checked={notifications.push}
+                              onChange={(v) =>
+                                setNotifications((p) => ({ ...p, push: v }))
+                              }
+                            />
+                          }
+                        />
+                        <SettingsRow
+                          icon={Hash}
+                          title="SMS Notifications"
+                          compact={isMobile}
+                          description="Get text alerts sent to your phone"
+                          right={
+                            <Toggle
+                              checked={notifications.sms}
+                              onChange={(v) =>
+                                setNotifications((p) => ({ ...p, sms: v }))
+                              }
+                            />
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ════════════ SECURITY ════════════ */}
+                  {activeTab === "security" && (
+                    <div
+                      style={{
+                        ...S.glassCard,
+                        padding: isMobile ? "16px" : "28px",
+                      }}
+                    >
+                      <SectionHeader
+                        icon={Shield}
+                        title="Security"
+                        subtitle="Protect your account"
+                        compact={isMobile}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
+                        }}
+                      >
+                        {[
+                          {
+                            icon: Shield,
+                            title: "Two-Factor Authentication",
+                            desc: "Add an extra layer of security",
+                            btnLabel: "Enable 2FA",
+                            onClick: () => {},
+                          },
+                          {
+                            icon: Key,
+                            title: "Change Password",
+                            desc: "Update your account password",
+                            btnLabel: isMobile ? "Change" : "Change Password",
+                            onClick: () => setShowPasswordModal(true),
+                          },
+                          {
+                            icon: Calendar,
+                            title: "Login History",
+                            desc: "Review your recent login activity",
+                            btnLabel: isMobile ? "View" : "View History",
+                            onClick: () => setShowLoginHistoryModal(true),
+                          },
+                        ].map((item) => (
+                          <SettingsRow
+                            key={item.title}
+                            icon={item.icon}
+                            title={item.title}
+                            description={item.desc}
+                            compact={isMobile}
+                            right={
+                              <button
                                 style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: "cover",
+                                  ...S.btnSecondary,
+                                  fontSize: isMobile ? "0.75rem" : "0.8rem",
+                                  padding: isMobile ? "7px 12px" : "10px 20px",
+                                  whiteSpace: "nowrap",
                                 }}
-                              />
-                            ) : (
-                              (userProfile?.name || user?.name || "U")
-                                .charAt(0)
-                                .toUpperCase()
-                            )}
-                          </div>
-                          <div
-                            style={{
-                              position: "absolute",
-                              bottom: 0,
-                              right: 0,
-                              width: "24px",
-                              height: "24px",
-                              borderRadius: "50%",
-                              background:
-                                "linear-gradient(135deg,#8b5cf6,#ec4899)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              cursor: "pointer",
+                                onClick={item.onClick}
+                                onMouseEnter={(e) =>
+                                  (e.currentTarget.style.background =
+                                    "rgba(255,255,255,0.1)")
+                                }
+                                onMouseLeave={(e) =>
+                                  (e.currentTarget.style.background =
+                                    "rgba(255,255,255,0.07)")
+                                }
+                              >
+                                {item.btnLabel}
+                              </button>
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ════════════ PAYMENT METHODS ════════════ */}
+                  {activeTab === "payment" && (
+                    <div
+                      style={{
+                        ...S.glassCard,
+                        padding: isMobile ? "16px" : "28px",
+                      }}
+                    >
+                      <SectionHeader
+                        icon={CreditCard}
+                        title="Payment Methods"
+                        subtitle="Manage your withdrawal accounts"
+                        compact={isMobile}
+                        action={
+                          <button
+                            style={S.btnPrimary}
+                            onClick={() => {
+                              setEditingPayment(null);
+                              setNewPaymentMethod({
+                                type: "paypal",
+                                name: "",
+                                email: "",
+                                username: "",
+                                phoneNumber: "",
+                                address: "",
+                              });
+                              setShowAddPaymentModal(true);
                             }}
-                            onClick={() => fileInputRef.current?.click()}
                           >
-                            <Camera size={12} style={{ color: "#fff" }} />
-                          </div>
-                        </div>
-                        <div style={{ flex: 1 }}>
+                            <Plus size={15} /> Add Method
+                          </button>
+                        }
+                      />
+
+                      {/* Verification notice */}
+                      <div
+                        style={{
+                          background: "rgba(59,130,246,0.08)",
+                          border: "1px solid rgba(59,130,246,0.2)",
+                          borderRadius: "14px",
+                          padding: "16px 18px",
+                          marginBottom: "20px",
+                          display: "flex",
+                          gap: "12px",
+                        }}
+                      >
+                        <Shield
+                          size={18}
+                          style={{
+                            color: "#60a5fa",
+                            flexShrink: 0,
+                            marginTop: "2px",
+                          }}
+                        />
+                        <div>
                           <div
                             style={{
                               fontWeight: 700,
-                              fontSize: "1.1rem",
-                              color: "#f0f0fa",
+                              fontSize: "0.82rem",
+                              color: "#93c5fd",
+                              marginBottom: "4px",
                             }}
                           >
-                            {userProfile?.name || user?.name}
+                            Verification Required
                           </div>
                           <div
                             style={{
-                              fontSize: "0.8rem",
+                              fontSize: "0.78rem",
+                              color: "#6090c0",
+                              lineHeight: 1.5,
+                            }}
+                          >
+                            Payment details must match your account info
+                            exactly. All methods are pending verification before
+                            approval for withdrawals.
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
+                        }}
+                      >
+                        {paymentMethods.map((method) => (
+                          <div
+                            key={method.$id}
+                            style={{
+                              background: "rgba(255,255,255,0.03)",
+                              border: "1px solid rgba(255,255,255,0.08)",
+                              borderRadius: "16px",
+                              padding: "18px 20px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: "16px",
+                              flexWrap: "wrap" as const,
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "14px",
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: "46px",
+                                  height: "46px",
+                                  borderRadius: "14px",
+                                  background: "rgba(216,237,54,0.1)",
+                                  border: "1px solid rgba(216,237,54,0.28)",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <CreditCard
+                                  size={20}
+                                  style={{ color: "#d8ed36" }}
+                                />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div
+                                  style={{
+                                    fontWeight: 700,
+                                    fontSize: "0.9rem",
+                                    color: "#f0f0fa",
+                                  }}
+                                >
+                                  {method.name}
+                                </div>
+                                <ClickToCopy
+                                  text={method.accountNumber}
+                                  copyMessage="Copied!"
+                                >
+                                  <div
+                                    style={{
+                                      fontSize: "0.78rem",
+                                      color: "#7070a0",
+                                      fontFamily: "monospace",
+                                    }}
+                                  >
+                                    {method.accountNumber}
+                                  </div>
+                                </ClickToCopy>
+                                {method.email && (
+                                  <div
+                                    style={{
+                                      fontSize: "0.75rem",
+                                      color: "#606080",
+                                    }}
+                                  >
+                                    {method.email}
+                                  </div>
+                                )}
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: "6px",
+                                    marginTop: "6px",
+                                    flexWrap: "wrap",
+                                  }}
+                                >
+                                  <Badge status={method.status} />
+                                  {method.isDefault && (
+                                    <span
+                                      style={{
+                                        background: "rgba(139,92,246,0.15)",
+                                        color: "#a78bfa",
+                                        borderRadius: "8px",
+                                        padding: "3px 10px",
+                                        fontSize: "0.72rem",
+                                        fontWeight: 700,
+                                        letterSpacing: "0.05em",
+                                        textTransform: "uppercase",
+                                      }}
+                                    >
+                                      Default
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                marginLeft: "auto",
+                                flexShrink: 0,
+                              }}
+                            >
+                              {!method.isDefault && (
+                                <button
+                                  onClick={() =>
+                                    setDefaultPaymentMethod(method.$id)
+                                  }
+                                  style={{
+                                    fontSize: "0.75rem",
+                                    color: "#a78bfa",
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  Default
+                                </button>
+                              )}
+                              <button
+                                onClick={() => {
+                                  setEditingPayment(method);
+                                  setNewPaymentMethod({
+                                    type: method.type,
+                                    name: "",
+                                    email: method.email || "",
+                                    username: method.username || "",
+                                    phoneNumber: method.phoneNumber || "",
+                                    address: method.address || "",
+                                  });
+                                  setShowAddPaymentModal(true);
+                                }}
+                                style={{
+                                  width: "34px",
+                                  height: "34px",
+                                  borderRadius: "10px",
+                                  background: "rgba(255,255,255,0.06)",
+                                  border: "none",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  color: "#9090b0",
+                                }}
+                              >
+                                <Edit size={15} />
+                              </button>
+                              <button
+                                onClick={() =>
+                                  handleDeletePaymentMethod(method.$id)
+                                }
+                                style={{
+                                  width: "34px",
+                                  height: "34px",
+                                  borderRadius: "10px",
+                                  background: "rgba(239,68,68,0.1)",
+                                  border: "none",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  color: "#f87171",
+                                }}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                        {paymentMethods.length === 0 && (
+                          <div
+                            style={{
+                              textAlign: "center",
+                              padding: "48px 24px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: "64px",
+                                height: "64px",
+                                borderRadius: "20px",
+                                background: "rgba(139,92,246,0.1)",
+                                border: "1px solid rgba(139,92,246,0.2)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                margin: "0 auto 16px",
+                              }}
+                            >
+                              <CreditCard
+                                size={28}
+                                style={{ color: "#7070a0" }}
+                              />
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: 700,
+                                fontSize: "1rem",
+                                color: "#f0f0fa",
+                                marginBottom: "6px",
+                              }}
+                            >
+                              No payment methods
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "0.82rem",
+                                color: "#7070a0",
+                                marginBottom: "20px",
+                              }}
+                            >
+                              Add a payment method to enable withdrawals
+                            </div>
+                            <button
+                              style={S.btnPrimary}
+                              onClick={() => setShowAddPaymentModal(true)}
+                            >
+                              <Plus size={15} /> Add Payment Method
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ════════════ REFERRALS ════════════ */}
+                  {activeTab === "referrals" && (
+                    <div
+                      style={{
+                        ...S.glassCard,
+                        padding: isMobile ? "16px" : "28px",
+                      }}
+                    >
+                      <UserReferralPanel />
+                    </div>
+                  )}
+
+                  {/* ════════════ PREFERENCES ════════════ */}
+                  {activeTab === "preferences" && (
+                    <div
+                      style={{
+                        ...S.glassCard,
+                        padding: isMobile ? "16px" : "28px",
+                      }}
+                    >
+                      <SectionHeader
+                        icon={Globe}
+                        title="Preferences"
+                        subtitle="Customize your experience"
+                        compact={isMobile}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
+                        }}
+                      >
+                        <SettingsRow
+                          icon={Globe}
+                          title="Dark Mode"
+                          description="Switch to a darker interface theme"
+                          compact={isMobile}
+                          right={
+                            <Toggle
+                              checked={isDarkMode}
+                              onChange={async (v) => {
+                                setIsDarkMode(v);
+                                v
+                                  ? document.documentElement.classList.add(
+                                      "dark",
+                                    )
+                                  : document.documentElement.classList.remove(
+                                      "dark",
+                                    );
+                                try {
+                                  await updateUserProfile({
+                                    preferences: {
+                                      ...userProfile?.preferences,
+                                      darkMode: v,
+                                    },
+                                  } as any);
+                                } catch {}
+                              }}
+                            />
+                          }
+                        />
+                        <SettingsRow
+                          icon={Eye}
+                          title="Show Balance"
+                          compact={isMobile}
+                          description="Display account balance on dashboard"
+                          right={
+                            <Toggle
+                              checked={showBalance}
+                              onChange={async (v) => {
+                                setShowBalance(v);
+                                try {
+                                  await updateUserProfile({
+                                    preferences: {
+                                      ...userProfile?.preferences,
+                                      showBalance: v,
+                                    },
+                                  } as any);
+                                } catch {}
+                              }}
+                            />
+                          }
+                        />
+                        <div
+                          style={{
+                            padding: "18px 20px",
+                            background: "rgba(255,255,255,0.03)",
+                            border: "1px solid rgba(255,255,255,0.07)",
+                            borderRadius: "16px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: "0.9rem",
+                              color: "#e2e2f0",
+                              marginBottom: "4px",
+                            }}
+                          >
+                            Currency
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.78rem",
                               color: "#7070a0",
                               marginBottom: "12px",
                             }}
                           >
-                            {user?.email}
+                            Select your preferred display currency
                           </div>
-                          <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={handleFileSelect}
-                            style={{ display: "none" }}
-                          />
-                          <div
+                          <select
                             style={{
-                              display: "flex",
-                              gap: "8px",
-                              flexWrap: "wrap",
+                              ...S.select,
+                              maxWidth: isMobile ? "100%" : "280px",
                             }}
-                          >
-                            <button
-                              style={{
-                                ...S.btnSecondary,
-                                fontSize: "0.75rem",
-                                padding: "6px 12px",
-                              }}
-                              onClick={() => fileInputRef.current?.click()}
-                            >
-                              <Upload size={13} />{" "}
-                              {previewUrl ? "Change" : "Upload"}
-                            </button>
-                            {(previewUrl || profilePicture) && (
-                              <button
-                                style={{
-                                  ...S.btnDanger,
-                                  padding: "6px 12px",
-                                  fontSize: "0.75rem",
-                                }}
-                                onClick={handleRemovePicture}
-                                disabled={isUploading}
-                              >
-                                <Trash2 size={13} /> Remove
-                              </button>
-                            )}
-                            {previewUrl && (
-                              <button
-                                style={{
-                                  ...S.btnPrimary,
-                                  fontSize: "0.75rem",
-                                  padding: "6px 12px",
-                                }}
-                                onClick={handleUploadPicture}
-                                disabled={isUploading}
-                              >
-                                {isUploading ? (
-                                  <LoadingSpinner size="sm" />
-                                ) : (
-                                  <>
-                                    <Check size={13} /> Save
-                                  </>
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Form Grid */}
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                          gap: "18px",
-                        }}
-                      >
-                        <Field
-                          label="Display Name"
-                          icon={User}
-                          editing={isEditing}
-                          name="name"
-                          value={editData.name}
-                          display={userProfile?.name}
-                          placeholder="Your name"
-                        />
-                        <Field
-                          label="Phone Number"
-                          icon={Mail}
-                          editing={isEditing}
-                          name="phone"
-                          type="tel"
-                          value={editData.phone}
-                          display={userProfile?.phone}
-                          placeholder="+1 (555) 000-0000"
-                        />
-
-                        <div>
-                          <label style={S.label}>Email Address</label>
-                          <div style={S.fieldDisplay}>
-                            <Mail size={15} style={{ color: "#7070a0" }} />
-                            {user?.email || "Not provided"}
-                          </div>
-                          <p
-                            style={{
-                              fontSize: "0.7rem",
-                              color: "#505070",
-                              marginTop: "4px",
-                            }}
-                          >
-                            Cannot be changed
-                          </p>
-                        </div>
-
-                        <div>
-                          <label style={S.label}>Member Since</label>
-                          <div style={S.fieldDisplay}>
-                            <Calendar size={15} style={{ color: "#7070a0" }} />
-                            {joinDate}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label style={S.label}>Account Status</label>
-                          <div style={S.fieldDisplay}>
-                            <Shield size={15} style={{ color: "#10b981" }} />
-                            <span style={{ color: "#34d399", fontWeight: 600 }}>
-                              {userProfile?.status === "active"
-                                ? "Active"
-                                : "Inactive"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label style={S.label}>Account Number</label>
-                          <div
-                            style={{
-                              ...S.fieldDisplay,
-                              justifyContent: "space-between",
-                            }}
-                          >
-                            <span
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "8px",
-                              }}
-                            >
-                              <Hash size={15} style={{ color: "#7070a0" }} />
-                              <span
-                                style={{
-                                  fontFamily: "monospace",
-                                  fontWeight: 700,
-                                  fontSize: "0.95rem",
-                                }}
-                              >
-                                {userProfile?.accountNumber || "Not assigned"}
-                              </span>
-                            </span>
-                            {userProfile?.accountNumber && (
-                              <button
-                                onClick={() =>
-                                  navigator.clipboard.writeText(
-                                    userProfile.accountNumber,
-                                  )
-                                }
-                                style={{
-                                  fontSize: "0.72rem",
-                                  color: "#a78bfa",
-                                  background: "none",
-                                  border: "none",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Copy
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <Field
-                          label="First Name"
-                          icon={User}
-                          editing={isEditing}
-                          name="firstName"
-                          value={editData.firstName}
-                          display={userProfile?.personalInfo?.firstName}
-                          placeholder="First name"
-                        />
-                        <Field
-                          label="Last Name"
-                          icon={User}
-                          editing={isEditing}
-                          name="lastName"
-                          value={editData.lastName}
-                          display={userProfile?.personalInfo?.lastName}
-                          placeholder="Last name"
-                        />
-                        <Field
-                          label="Date of Birth"
-                          icon={Calendar}
-                          editing={isEditing}
-                          name="dateOfBirth"
-                          type="date"
-                          value={editData.dateOfBirth}
-                          display={userProfile?.personalInfo?.dateOfBirth}
-                        />
-                        <Field
-                          label="Occupation"
-                          icon={Briefcase}
-                          editing={isEditing}
-                          name="occupation"
-                          value={editData.occupation}
-                          display={userProfile?.personalInfo?.occupation}
-                          placeholder="Your occupation"
-                        />
-                        <Field
-                          label="Annual Income"
-                          icon={DollarSign}
-                          editing={isEditing}
-                          name="annualIncome"
-                          type="number"
-                          value={editData.annualIncome}
-                          display={
-                            userProfile?.personalInfo?.annualIncome
-                              ? formatCurrency(
-                                  userProfile.personalInfo.annualIncome,
-                                )
-                              : undefined
-                          }
-                          placeholder="Annual income"
-                        />
-                        <Field
-                          label="Address"
-                          icon={MapPin}
-                          editing={isEditing}
-                          name="address"
-                          value={editData.address}
-                          display={userProfile?.personalInfo?.address}
-                          placeholder="Street address"
-                        />
-                        <Field
-                          label="City"
-                          icon={MapPin}
-                          editing={isEditing}
-                          name="city"
-                          value={editData.city}
-                          display={userProfile?.personalInfo?.city}
-                          placeholder="City"
-                        />
-                        <Field
-                          label="State"
-                          icon={MapPin}
-                          editing={isEditing}
-                          name="state"
-                          value={editData.state}
-                          display={userProfile?.personalInfo?.state}
-                          placeholder="State"
-                        />
-                        <Field
-                          label="ZIP Code"
-                          icon={Hash}
-                          editing={isEditing}
-                          name="zipCode"
-                          value={editData.zipCode}
-                          display={userProfile?.personalInfo?.zipCode}
-                          placeholder="ZIP"
-                        />
-
-                        <div>
-                          <label style={S.label}>Country</label>
-                          {isEditing ? (
-                            <select
-                              name="country"
-                              style={S.select}
-                              value={editData.country}
-                              onChange={handleEditChange}
-                            >
-                              <option value="">Select country</option>
-                              {[
-                                "US",
-                                "CA",
-                                "UK",
-                                "AU",
-                                "DE",
-                                "FR",
-                                "IT",
-                                "ES",
-                                "NL",
-                                "SE",
-                                "NO",
-                                "DK",
-                                "FI",
-                                "CH",
-                                "AT",
-                                "BE",
-                                "IE",
-                                "PT",
-                                "GR",
-                                "LU",
-                                "MT",
-                                "CY",
-                                "EE",
-                                "LV",
-                                "LT",
-                                "PL",
-                                "CZ",
-                                "SK",
-                                "SI",
-                                "HU",
-                                "RO",
-                                "BG",
-                                "HR",
-                                "Other",
-                              ].map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <div style={S.fieldDisplay}>
-                              <MapPin size={15} style={{ color: "#7070a0" }} />
-                              {userProfile?.personalInfo?.country ||
-                                "Not provided"}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* SSN */}
-                        <div>
-                          <label style={S.label}>Social Security Number</label>
-                          {isEditing ? (
-                            <div style={{ position: "relative" }}>
-                              <input
-                                name="ssn"
-                                type={showSSN ? "text" : "password"}
-                                style={{ ...S.input, paddingRight: "42px" }}
-                                value={editData.ssn}
-                                onChange={handleEditChange}
-                                placeholder="XXX-XX-XXXX"
-                                onFocus={(e) => {
-                                  e.target.style.borderColor =
-                                    "rgba(139,92,246,0.6)";
-                                  e.target.style.boxShadow =
-                                    "0 0 0 3px rgba(139,92,246,0.12)";
-                                }}
-                                onBlur={(e) => {
-                                  e.target.style.borderColor =
-                                    "rgba(255,255,255,0.1)";
-                                  e.target.style.boxShadow = "none";
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => setShowSSN(!showSSN)}
-                                style={{
-                                  position: "absolute",
-                                  right: "12px",
-                                  top: "50%",
-                                  transform: "translateY(-50%)",
-                                  background: "none",
-                                  border: "none",
-                                  cursor: "pointer",
-                                  color: "#7070a0",
-                                }}
-                              >
-                                {showSSN ? (
-                                  <EyeOff size={16} />
-                                ) : (
-                                  <Eye size={16} />
-                                )}
-                              </button>
-                            </div>
-                          ) : (
-                            <div style={S.fieldDisplay}>
-                              <Shield size={15} style={{ color: "#7070a0" }} />
-                              {userProfile?.personalInfo?.ssn
-                                ? "•••-••-••••"
-                                : "Not provided"}
-                            </div>
-                          )}
-                        </div>
-
-                        <div>
-                          <label style={S.label}>ID Type</label>
-                          {isEditing ? (
-                            <select
-                              name="idType"
-                              style={S.select}
-                              value={editData.idType}
-                              onChange={handleEditChange}
-                            >
-                              <option value="">Select ID type</option>
-                              <option value="drivers-license">
-                                Driver's License
-                              </option>
-                              <option value="passport">Passport</option>
-                              <option value="state-id">State ID</option>
-                              <option value="national-id">National ID</option>
-                            </select>
-                          ) : (
-                            <div style={S.fieldDisplay}>
-                              <FileText
-                                size={15}
-                                style={{ color: "#7070a0" }}
-                              />
-                              {userProfile?.personalInfo?.idType ||
-                                "Not provided"}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Secret Phrase */}
-                        <div>
-                          <label style={S.label}>Secret Phrase</label>
-                          {isEditing ? (
-                            <div style={{ position: "relative" }}>
-                              <input
-                                name="secretPhrase"
-                                type={showSecretPhrase ? "text" : "password"}
-                                style={{ ...S.input, paddingRight: "42px" }}
-                                value={editData.secretPhrase}
-                                onChange={handleEditChange}
-                                placeholder="Your secret phrase"
-                                onFocus={(e) => {
-                                  e.target.style.borderColor =
-                                    "rgba(139,92,246,0.6)";
-                                  e.target.style.boxShadow =
-                                    "0 0 0 3px rgba(139,92,246,0.12)";
-                                }}
-                                onBlur={(e) => {
-                                  e.target.style.borderColor =
-                                    "rgba(255,255,255,0.1)";
-                                  e.target.style.boxShadow = "none";
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setShowSecretPhrase(!showSecretPhrase)
-                                }
-                                style={{
-                                  position: "absolute",
-                                  right: "12px",
-                                  top: "50%",
-                                  transform: "translateY(-50%)",
-                                  background: "none",
-                                  border: "none",
-                                  cursor: "pointer",
-                                  color: "#7070a0",
-                                }}
-                              >
-                                {showSecretPhrase ? (
-                                  <EyeOff size={16} />
-                                ) : (
-                                  <Eye size={16} />
-                                )}
-                              </button>
-                            </div>
-                          ) : (
-                            <div style={S.fieldDisplay}>
-                              <Key size={15} style={{ color: "#7070a0" }} />
-                              {userProfile?.secretPhrase
-                                ? "••••••••"
-                                : "Not provided"}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Side cards */}
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "20px",
-                      }}
-                    >
-                      {/* Investment Plan */}
-                      <div style={{ ...S.glassCard, padding: "24px" }}>
-                        <SectionHeader
-                          icon={TrendingUp}
-                          title="Investment Plan"
-                          subtitle="Current subscription"
-                        />
-                        {userPlan ? (
-                          <div style={{ textAlign: "center" }}>
-                            <div
-                              style={{
-                                fontWeight: 800,
-                                fontSize: "1.2rem",
-                                color: "#f0f0fa",
-                              }}
-                            >
-                              {userPlan.name}
-                            </div>
-                            <div
-                              style={{
-                                fontSize: "2.5rem",
-                                fontWeight: 900,
-                                ...S.accentGradientText,
-                                margin: "8px 0 4px",
-                              }}
-                            >
-                              {userPlan.interestRate}%
-                            </div>
-                            <div
-                              style={{
-                                fontSize: "0.75rem",
-                                color: "#7070a0",
-                                marginBottom: "16px",
-                              }}
-                            >
-                              Monthly Interest Rate
-                            </div>
-                            {userPlan.features.map((f: any, i: number) => (
-                              <div
-                                key={i}
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "8px",
-                                  fontSize: "0.82rem",
-                                  color: "#9090b0",
-                                  marginBottom: "6px",
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: "6px",
-                                    height: "6px",
-                                    borderRadius: "50%",
-                                    background: "#10b981",
-                                    flexShrink: 0,
-                                  }}
-                                />
-                                {f}
-                              </div>
-                            ))}
-                            <button
-                              style={{
-                                ...S.btnPrimary,
-                                width: "100%",
-                                justifyContent: "center",
-                                marginTop: "16px",
-                              }}
-                            >
-                              Upgrade Plan
-                            </button>
-                          </div>
-                        ) : (
-                          <p
-                            style={{
-                              textAlign: "center",
-                              color: "#7070a0",
-                              fontSize: "0.85rem",
-                            }}
-                          >
-                            No plan selected
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Portfolio Summary */}
-                      <div style={{ ...S.glassCard, padding: "24px" }}>
-                        <h3
-                          style={{
-                            margin: "0 0 20px",
-                            fontSize: "0.95rem",
-                            fontWeight: 700,
-                            color: "#f0f0fa",
-                          }}
-                        >
-                          Portfolio Summary
-                        </h3>
-                        {[
-                          {
-                            label: "Total Invested",
-                            value: formatCurrency(totalInvested),
-                            color: "#a78bfa",
-                          },
-                          {
-                            label: "Active Investments",
-                            value: activeInvestments,
-                            color: "#34d399",
-                          },
-                          {
-                            label: "Account Type",
-                            value: userPlan?.name || "Standard",
-                            color: "#f472b6",
-                          },
-                        ].map((item) => (
-                          <div
-                            key={item.label}
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              padding: "12px 0",
-                              borderBottom: "1px solid rgba(255,255,255,0.05)",
-                            }}
-                          >
-                            <span
-                              style={{ fontSize: "0.82rem", color: "#7070a0" }}
-                            >
-                              {item.label}
-                            </span>
-                            <span
-                              style={{
-                                fontWeight: 700,
-                                fontSize: "0.9rem",
-                                color: item.color,
-                              }}
-                            >
-                              {item.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* ════════════ NOTIFICATIONS ════════════ */}
-                {activeTab === "notifications" && (
-                  <div
-                    style={{
-                      ...S.glassCard,
-                      padding: isMobile ? "16px" : "28px",
-                    }}
-                  >
-                    <SectionHeader
-                      icon={Bell}
-                      title="Notifications"
-                      subtitle="Choose how you want to be notified"
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "12px",
-                      }}
-                    >
-                      <SettingsRow
-                        icon={Mail}
-                        title="Email Notifications"
-                        description="Receive updates and alerts via email"
-                        right={
-                          <Toggle
-                            checked={notifications.email}
-                            onChange={(v) =>
-                              setNotifications((p) => ({ ...p, email: v }))
-                            }
-                          />
-                        }
-                      />
-                      <SettingsRow
-                        icon={Bell}
-                        title="Push Notifications"
-                        description="Receive push notifications in browser"
-                        right={
-                          <Toggle
-                            checked={notifications.push}
-                            onChange={(v) =>
-                              setNotifications((p) => ({ ...p, push: v }))
-                            }
-                          />
-                        }
-                      />
-                      <SettingsRow
-                        icon={Hash}
-                        title="SMS Notifications"
-                        description="Get text alerts sent to your phone"
-                        right={
-                          <Toggle
-                            checked={notifications.sms}
-                            onChange={(v) =>
-                              setNotifications((p) => ({ ...p, sms: v }))
-                            }
-                          />
-                        }
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* ════════════ SECURITY ════════════ */}
-                {activeTab === "security" && (
-                  <div
-                    style={{
-                      ...S.glassCard,
-                      padding: isMobile ? "16px" : "28px",
-                    }}
-                  >
-                    <SectionHeader
-                      icon={Shield}
-                      title="Security"
-                      subtitle="Protect your account"
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "12px",
-                      }}
-                    >
-                      {[
-                        {
-                          icon: Shield,
-                          title: "Two-Factor Authentication",
-                          desc: "Add an extra layer of security to your account",
-                          btnLabel: "Enable 2FA",
-                          onClick: () => {},
-                        },
-                        {
-                          icon: Key,
-                          title: "Change Password",
-                          desc: "Update your account password regularly",
-                          btnLabel: "Change Password",
-                          onClick: () => setShowPasswordModal(true),
-                        },
-                        {
-                          icon: Calendar,
-                          title: "Login History",
-                          desc: "Review your recent login activity",
-                          btnLabel: "View History",
-                          onClick: () => setShowLoginHistoryModal(true),
-                        },
-                      ].map((item) => (
-                        <SettingsRow
-                          key={item.title}
-                          icon={item.icon}
-                          title={item.title}
-                          description={item.desc}
-                          right={
-                            <button
-                              style={{
-                                ...S.btnSecondary,
-                                fontSize: "0.8rem",
-                                whiteSpace: "nowrap",
-                              }}
-                              onClick={item.onClick}
-                              onMouseEnter={(e) =>
-                                (e.currentTarget.style.background =
-                                  "rgba(255,255,255,0.1)")
-                              }
-                              onMouseLeave={(e) =>
-                                (e.currentTarget.style.background =
-                                  "rgba(255,255,255,0.07)")
-                              }
-                            >
-                              {item.btnLabel}
-                            </button>
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* ════════════ PAYMENT METHODS ════════════ */}
-                {activeTab === "payment" && (
-                  <div
-                    style={{
-                      ...S.glassCard,
-                      padding: isMobile ? "16px" : "28px",
-                    }}
-                  >
-                    <SectionHeader
-                      icon={CreditCard}
-                      title="Payment Methods"
-                      subtitle="Manage your withdrawal accounts"
-                      action={
-                        <button
-                          style={S.btnPrimary}
-                          onClick={() => {
-                            setEditingPayment(null);
-                            setNewPaymentMethod({
-                              type: "paypal",
-                              name: "",
-                              email: "",
-                              username: "",
-                              phoneNumber: "",
-                              address: "",
-                            });
-                            setShowAddPaymentModal(true);
-                          }}
-                        >
-                          <Plus size={15} /> Add Method
-                        </button>
-                      }
-                    />
-
-                    {/* Verification notice */}
-                    <div
-                      style={{
-                        background: "rgba(59,130,246,0.08)",
-                        border: "1px solid rgba(59,130,246,0.2)",
-                        borderRadius: "14px",
-                        padding: "16px 18px",
-                        marginBottom: "20px",
-                        display: "flex",
-                        gap: "12px",
-                      }}
-                    >
-                      <Shield
-                        size={18}
-                        style={{
-                          color: "#60a5fa",
-                          flexShrink: 0,
-                          marginTop: "2px",
-                        }}
-                      />
-                      <div>
-                        <div
-                          style={{
-                            fontWeight: 700,
-                            fontSize: "0.82rem",
-                            color: "#93c5fd",
-                            marginBottom: "4px",
-                          }}
-                        >
-                          Verification Required
-                        </div>
-                        <div
-                          style={{
-                            fontSize: "0.78rem",
-                            color: "#6090c0",
-                            lineHeight: 1.5,
-                          }}
-                        >
-                          Payment details must match your account info exactly.
-                          All methods are pending verification before approval
-                          for withdrawals.
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "12px",
-                      }}
-                    >
-                      {paymentMethods.map((method) => (
-                        <div
-                          key={method.$id}
-                          style={{
-                            background: "rgba(255,255,255,0.03)",
-                            border: "1px solid rgba(255,255,255,0.08)",
-                            borderRadius: "16px",
-                            padding: "18px 20px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "16px",
-                            flexWrap: "wrap" as const,
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "14px",
-                              flex: 1,
-                              minWidth: 0,
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: "46px",
-                                height: "46px",
-                                borderRadius: "14px",
-                                background:
-                                  "linear-gradient(135deg,rgba(139,92,246,0.2),rgba(236,72,153,0.2))",
-                                border: "1px solid rgba(139,92,246,0.25)",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                flexShrink: 0,
-                              }}
-                            >
-                              <CreditCard
-                                size={20}
-                                style={{ color: "#a78bfa" }}
-                              />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div
-                                style={{
-                                  fontWeight: 700,
-                                  fontSize: "0.9rem",
-                                  color: "#f0f0fa",
-                                }}
-                              >
-                                {method.name}
-                              </div>
-                              <ClickToCopy
-                                text={method.accountNumber}
-                                copyMessage="Copied!"
-                              >
-                                <div
-                                  style={{
-                                    fontSize: "0.78rem",
-                                    color: "#7070a0",
-                                    fontFamily: "monospace",
-                                  }}
-                                >
-                                  {method.accountNumber}
-                                </div>
-                              </ClickToCopy>
-                              {method.email && (
-                                <div
-                                  style={{
-                                    fontSize: "0.75rem",
-                                    color: "#606080",
-                                  }}
-                                >
-                                  {method.email}
-                                </div>
-                              )}
-                              <div
-                                style={{
-                                  display: "flex",
-                                  gap: "6px",
-                                  marginTop: "6px",
-                                  flexWrap: "wrap",
-                                }}
-                              >
-                                <Badge status={method.status} />
-                                {method.isDefault && (
-                                  <span
-                                    style={{
-                                      background: "rgba(139,92,246,0.15)",
-                                      color: "#a78bfa",
-                                      borderRadius: "8px",
-                                      padding: "3px 10px",
-                                      fontSize: "0.72rem",
-                                      fontWeight: 700,
-                                      letterSpacing: "0.05em",
-                                      textTransform: "uppercase",
-                                    }}
-                                  >
-                                    Default
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              flexShrink: 0,
-                            }}
-                          >
-                            {!method.isDefault && (
-                              <button
-                                onClick={() =>
-                                  setDefaultPaymentMethod(method.$id)
-                                }
-                                style={{
-                                  fontSize: "0.75rem",
-                                  color: "#a78bfa",
-                                  background: "none",
-                                  border: "none",
-                                  cursor: "pointer",
-                                  whiteSpace: "nowrap",
-                                }}
-                              >
-                                Set Default
-                              </button>
-                            )}
-                            <button
-                              onClick={() => {
-                                setEditingPayment(method);
-                                setNewPaymentMethod({
-                                  type: method.type,
-                                  name: "",
-                                  email: method.email || "",
-                                  username: method.username || "",
-                                  phoneNumber: method.phoneNumber || "",
-                                  address: method.address || "",
-                                });
-                                setShowAddPaymentModal(true);
-                              }}
-                              style={{
-                                width: "34px",
-                                height: "34px",
-                                borderRadius: "10px",
-                                background: "rgba(255,255,255,0.06)",
-                                border: "none",
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "#9090b0",
-                              }}
-                            >
-                              <Edit size={15} />
-                            </button>
-                            <button
-                              onClick={() =>
-                                handleDeletePaymentMethod(method.$id)
-                              }
-                              style={{
-                                width: "34px",
-                                height: "34px",
-                                borderRadius: "10px",
-                                background: "rgba(239,68,68,0.1)",
-                                border: "none",
-                                cursor: "pointer",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "#f87171",
-                              }}
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-
-                      {paymentMethods.length === 0 && (
-                        <div
-                          style={{ textAlign: "center", padding: "48px 24px" }}
-                        >
-                          <div
-                            style={{
-                              width: "64px",
-                              height: "64px",
-                              borderRadius: "20px",
-                              background: "rgba(139,92,246,0.1)",
-                              border: "1px solid rgba(139,92,246,0.2)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              margin: "0 auto 16px",
-                            }}
-                          >
-                            <CreditCard
-                              size={28}
-                              style={{ color: "#7070a0" }}
-                            />
-                          </div>
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              fontSize: "1rem",
-                              color: "#f0f0fa",
-                              marginBottom: "6px",
-                            }}
-                          >
-                            No payment methods
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "0.82rem",
-                              color: "#7070a0",
-                              marginBottom: "20px",
-                            }}
-                          >
-                            Add a payment method to enable withdrawals
-                          </div>
-                          <button
-                            style={S.btnPrimary}
-                            onClick={() => setShowAddPaymentModal(true)}
-                          >
-                            <Plus size={15} /> Add Payment Method
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* ════════════ REFERRALS ════════════ */}
-                {activeTab === "referrals" && (
-                  <div
-                    style={{
-                      ...S.glassCard,
-                      padding: isMobile ? "16px" : "28px",
-                    }}
-                  >
-                    <UserReferralPanel />
-                  </div>
-                )}
-
-                {/* ════════════ PREFERENCES ════════════ */}
-                {activeTab === "preferences" && (
-                  <div
-                    style={{
-                      ...S.glassCard,
-                      padding: isMobile ? "16px" : "28px",
-                    }}
-                  >
-                    <SectionHeader
-                      icon={Globe}
-                      title="Preferences"
-                      subtitle="Customize your experience"
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "12px",
-                      }}
-                    >
-                      <SettingsRow
-                        icon={Globe}
-                        title="Dark Mode"
-                        description="Switch to a darker interface theme"
-                        right={
-                          <Toggle
-                            checked={isDarkMode}
-                            onChange={async (v) => {
-                              setIsDarkMode(v);
-                              v
-                                ? document.documentElement.classList.add("dark")
-                                : document.documentElement.classList.remove(
-                                    "dark",
-                                  );
+                            value={preferredCurrency}
+                            onChange={async (e) => {
+                              setPreferredCurrency(e.target.value);
                               try {
                                 await updateUserProfile({
                                   preferences: {
                                     ...userProfile?.preferences,
-                                    darkMode: v,
+                                    currency: e.target.value,
                                   },
                                 } as any);
                               } catch {}
                             }}
-                          />
-                        }
-                      />
-                      <SettingsRow
-                        icon={Eye}
-                        title="Show Balance"
-                        description="Display account balance on dashboard"
-                        right={
-                          <Toggle
-                            checked={showBalance}
-                            onChange={async (v) => {
-                              setShowBalance(v);
-                              try {
-                                await updateUserProfile({
-                                  preferences: {
-                                    ...userProfile?.preferences,
-                                    showBalance: v,
-                                  },
-                                } as any);
-                              } catch {}
-                            }}
-                          />
-                        }
-                      />
-                      <div
-                        style={{
-                          padding: "18px 20px",
-                          background: "rgba(255,255,255,0.03)",
-                          border: "1px solid rgba(255,255,255,0.07)",
-                          borderRadius: "16px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            fontWeight: 600,
-                            fontSize: "0.9rem",
-                            color: "#e2e2f0",
-                            marginBottom: "4px",
-                          }}
-                        >
-                          Currency
+                          >
+                            <option value="USD">USD — US Dollar</option>
+                            <option value="EUR">EUR — Euro</option>
+                            <option value="GBP">GBP — British Pound</option>
+                            <option value="CAD">CAD — Canadian Dollar</option>
+                            <option value="AUD">AUD — Australian Dollar</option>
+                            <option value="JPY">JPY — Japanese Yen</option>
+                            <option value="CHF">CHF — Swiss Franc</option>
+                            <option value="CNY">CNY — Chinese Yuan</option>
+                          </select>
                         </div>
-                        <div
-                          style={{
-                            fontSize: "0.78rem",
-                            color: "#7070a0",
-                            marginBottom: "12px",
-                          }}
-                        >
-                          Select your preferred display currency
-                        </div>
-                        <select
-                          style={{
-                            ...S.select,
-                            maxWidth: isMobile ? "100%" : "280px",
-                          }}
-                          value={preferredCurrency}
-                          onChange={async (e) => {
-                            setPreferredCurrency(e.target.value);
-                            try {
-                              await updateUserProfile({
-                                preferences: {
-                                  ...userProfile?.preferences,
-                                  currency: e.target.value,
-                                },
-                              } as any);
-                            } catch {}
-                          }}
-                        >
-                          <option value="USD">USD — US Dollar</option>
-                          <option value="EUR">EUR — Euro</option>
-                          <option value="GBP">GBP — British Pound</option>
-                          <option value="CAD">CAD — Canadian Dollar</option>
-                          <option value="AUD">AUD — Australian Dollar</option>
-                          <option value="JPY">JPY — Japanese Yen</option>
-                          <option value="CHF">CHF — Swiss Franc</option>
-                          <option value="CNY">CNY — Chinese Yuan</option>
-                        </select>
                       </div>
                     </div>
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-        </div>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+          </div>
+        )}
       </div>
 
       {/* ── Modals ── */}
@@ -2505,39 +2777,58 @@ const Settings = () => {
               background: "rgba(0,0,0,0.75)",
               backdropFilter: "blur(8px)",
               display: "flex",
-              alignItems: "center",
+              alignItems: "flex-end",
               justifyContent: "center",
               zIndex: 50,
-              padding: "20px",
+              padding: isMobile ? "0" : "20px",
             }}
           >
             <motion.div
-              initial={{ scale: 0.92, y: 24 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.92, y: 24 }}
+              initial={isMobile ? { y: "100%" } : { scale: 0.92, y: 24 }}
+              animate={isMobile ? { y: 0 } : { scale: 1, y: 0 }}
+              exit={isMobile ? { y: "100%" } : { scale: 0.92, y: 24 }}
+              transition={{ type: "spring", damping: 30, stiffness: 300 }}
               style={{
                 background: "#111128",
                 border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "24px",
-                padding: "28px",
+                borderRadius: isMobile ? "20px 20px 0 0" : "24px",
+                padding: isMobile ? "20px 16px" : "28px",
                 width: "100%",
-                maxWidth: "440px",
-                maxHeight: "90vh",
+                maxWidth: isMobile ? "100%" : "440px",
+                maxHeight: isMobile ? "92vh" : "90vh",
                 overflowY: "auto",
               }}
             >
+              {isMobile && (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "40px",
+                      height: "4px",
+                      borderRadius: "2px",
+                      background: "rgba(255,255,255,0.18)",
+                    }}
+                  />
+                </div>
+              )}
               <div
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  marginBottom: "24px",
+                  marginBottom: "20px",
                 }}
               >
                 <h3
                   style={{
                     margin: 0,
-                    fontSize: "1.1rem",
+                    fontSize: "1rem",
                     fontWeight: 800,
                     ...S.accentGradientText,
                   }}
@@ -2676,9 +2967,9 @@ const Settings = () => {
                             }
                             onFocus={(e) => {
                               e.target.style.borderColor =
-                                "rgba(139,92,246,0.6)";
+                                "rgba(216,237,54,0.6)";
                               e.target.style.boxShadow =
-                                "0 0 0 3px rgba(139,92,246,0.12)";
+                                "0 0 0 3px rgba(216,237,54,0.1)";
                             }}
                             onBlur={(e) => {
                               e.target.style.borderColor =
@@ -2732,9 +3023,9 @@ const Settings = () => {
                             }
                             onFocus={(e) => {
                               e.target.style.borderColor =
-                                "rgba(139,92,246,0.6)";
+                                "rgba(216,237,54,0.6)";
                               e.target.style.boxShadow =
-                                "0 0 0 3px rgba(139,92,246,0.12)";
+                                "0 0 0 3px rgba(216,237,54,0.1)";
                             }}
                             onBlur={(e) => {
                               e.target.style.borderColor =
@@ -2771,9 +3062,9 @@ const Settings = () => {
                         }))
                       }
                       onFocus={(e) => {
-                        e.target.style.borderColor = "rgba(139,92,246,0.6)";
+                        e.target.style.borderColor = "rgba(216,237,54,0.6)";
                         e.target.style.boxShadow =
-                          "0 0 0 3px rgba(139,92,246,0.12)";
+                          "0 0 0 3px rgba(216,237,54,0.1)";
                       }}
                       onBlur={(e) => {
                         e.target.style.borderColor = "rgba(255,255,255,0.1)";

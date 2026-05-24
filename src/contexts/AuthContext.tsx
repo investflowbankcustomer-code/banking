@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import {
   account,
+  client,
   databases,
   storage,
   DATABASE_ID,
@@ -57,6 +58,43 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     checkUser();
   }, []);
+
+  useEffect(() => {
+    if (!user?.$id) {
+      return;
+    }
+
+    const refreshCurrentUserData = () => {
+      fetchUserProfile(user.$id);
+    };
+
+    const unsubscribe = client.subscribe(
+      [
+        `databases.${DATABASE_ID}.collections.${COLLECTIONS.USERS}.documents`,
+        `databases.${DATABASE_ID}.collections.${COLLECTIONS.TRANSACTIONS}.documents`,
+        `databases.${DATABASE_ID}.collections.${COLLECTIONS.INVESTMENTS}.documents`,
+        `databases.${DATABASE_ID}.collections.${COLLECTIONS.TRANSFERS}.documents`,
+      ],
+      (response: any) => {
+        const payload = response.payload || {};
+        const payloadUserId = payload.userId || payload.fromUserId || payload.toUserId;
+
+        if (
+          payloadUserId === user.$id ||
+          payload.fromUserId === user.$id ||
+          payload.toUserId === user.$id
+        ) {
+          refreshCurrentUserData();
+        }
+      },
+    );
+
+    return () => {
+      if (typeof unsubscribe === "function") {
+        unsubscribe();
+      }
+    };
+  }, [user?.$id]);
 
   const checkUser = async (): Promise<void> => {
     setLoading(true);
@@ -2440,9 +2478,44 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         [`read("any")`, `write("any")`, `update("any")`, `delete("any")`],
       );
 
-      // Refresh user data
-      await refreshData();
-      await fetchUserTransfers();
+      const updatedSenderAvailableBalance = Math.max(
+        0,
+        (userProfile.availableBalance || 0) - amountInCents,
+      );
+      const updatedSenderTotalBalance = Math.max(
+        0,
+        (userProfile.totalBalance || 0) - amountInCents,
+      );
+      const updatedRecipientAvailableBalance =
+        (recipientProfile.availableBalance || 0) + amountInCents;
+      const updatedRecipientTotalBalance =
+        (recipientProfile.totalBalance || 0) + amountInCents;
+
+      await Promise.all([
+        databases.updateDocument(DATABASE_ID, COLLECTIONS.USERS, userProfile.$id, {
+          availableBalance: updatedSenderAvailableBalance,
+          totalBalance: updatedSenderTotalBalance,
+        }),
+        databases.updateDocument(DATABASE_ID, COLLECTIONS.USERS, recipientProfile.$id, {
+          availableBalance: updatedRecipientAvailableBalance,
+          totalBalance: updatedRecipientTotalBalance,
+        }),
+      ]);
+
+      setTransactions((prevTransactions) => [
+        senderTransaction as unknown as Transaction,
+        ...prevTransactions,
+      ]);
+      setTransfers((prevTransfers) => [transfer as unknown as Transfer, ...prevTransfers]);
+      setUserProfile((prevProfile) =>
+        prevProfile
+          ? {
+              ...prevProfile,
+              availableBalance: updatedSenderAvailableBalance,
+              totalBalance: updatedSenderTotalBalance,
+            }
+          : prevProfile,
+      );
 
       // Send notifications
       try {
