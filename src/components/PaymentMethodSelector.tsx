@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import {
   CreditCard,
   Smartphone,
@@ -8,7 +8,6 @@ import {
   Building2,
   MoreHorizontal,
   QrCode,
-  Eye,
   X,
   CheckCircle,
   AlertCircle,
@@ -21,6 +20,7 @@ interface PaymentMethodSelectorProps {
   showQRCode?: boolean;
   title?: string;
   description?: string;
+  investmentAmountLabel?: string;
 }
 
 const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
@@ -28,6 +28,7 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
   showQRCode = true,
   title = "Select Payment Method",
   description = "Choose your preferred payment method for deposits",
+  investmentAmountLabel = "",
 }) => {
   const { getPaymentMethodTypes } = useAuth();
   const [paymentMethodTypes, setPaymentMethodTypes] = useState<
@@ -118,6 +119,22 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
     setShowQRModal(true);
   };
 
+  const parseFieldList = (fields?: string): string[] => {
+    if (!fields?.trim()) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(fields);
+      return Array.isArray(parsed) ? parsed.filter((field) => typeof field === "string") : [];
+    } catch (error) {
+      return fields
+        .split(",")
+        .map((field) => field.trim())
+        .filter(Boolean);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -140,6 +157,8 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
     );
   }
 
+  const selectedRequiredFields = parseFieldList(selectedType?.requiredFields);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -149,57 +168,60 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
       </div>
 
       {/* Payment Method Types Grid */}
-      <div className="grid grid-cols-1  gap-4">
-        {paymentMethodTypes.map((type) => (
+      <div className="space-y-4">
+        <select
+          value={selectedType?.$id || ""}
+          onChange={(e) => {
+            const paymentMethodType = paymentMethodTypes.find((type) => type.$id === e.target.value);
+            if (paymentMethodType) {
+              handleSelect(paymentMethodType);
+            }
+          }}
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        >
+          <option value="">Select available payment method</option>
+          {paymentMethodTypes.map((type) => (
+            <option key={type.$id} value={type.$id}>
+              {type.name} - {getCategoryLabel(type.category)}
+            </option>
+          ))}
+        </select>
+
+        {selectedType && (
           <motion.div
-            key={type.$id}
-            initial={{ opacity: 0, y: 20 }}
+            key={selectedType.$id}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className={`bg-white rounded-lg border-2 p-6 w-full cursor-pointer transition-all duration-200 hover:shadow-lg ${
-              selectedType?.$id === type.$id
-                ? "border-primary-500 bg-primary-50"
-                : "border-gray-200 hover:border-primary-300"
-            }`}
-            onClick={() => handleSelect(type)}
+            transition={{ duration: 0.25 }}
+            className="bg-white rounded-lg border-2 border-primary-500 bg-primary-50 p-6 w-full"
           >
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center space-x-3">
-                <div
-                  className={`p-3 rounded-lg ${
-                    selectedType?.$id === type.$id
-                      ? "bg-primary-100"
-                      : "bg-gray-100"
-                  }`}
-                >
-                  {getIconComponent(type.icon || "CreditCard")}
+                <div className="p-3 rounded-lg bg-primary-100">
+                  {getIconComponent(selectedType.icon || "CreditCard")}
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900">{type.name}</h3>
+                  <h3 className="font-semibold text-gray-900">{selectedType.name}</h3>
                   <span
-                    className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full border ${getCategoryColor(type.category)}`}
+                    className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full border ${getCategoryColor(selectedType.category)}`}
                   >
-                    {getCategoryLabel(type.category)}
+                    {getCategoryLabel(selectedType.category)}
                   </span>
                 </div>
               </div>
-              {selectedType?.$id === type.$id && (
-                <CheckCircle className="w-5 h-5 text-primary-600" />
-              )}
+              <CheckCircle className="w-5 h-5 text-primary-600" />
             </div>
 
-            {type.description && (
-              <p className="text-sm text-gray-600 mb-4">{type.description}</p>
+            {selectedType.description && (
+              <p className="text-sm text-gray-600 mb-4">{selectedType.description}</p>
             )}
 
             {/* QR Code Section */}
-            {showQRCode && type.qrCodeUrl && (
-              <div className="mt-4 pt-4 border-t flex items-center border-gray-200">
+            {showQRCode && selectedType.qrCodeUrl && (
+              <div className="mt-4 pt-4 border-t border-gray-200">
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleViewQR(type);
-                  }}
+                  type="button"
+                  onClick={() => handleViewQR(selectedType)}
                   className="w-fit flex items-center justify-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                 >
                   <QrCode className="w-4 h-4" />
@@ -209,14 +231,13 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
             )}
 
             {/* Required Fields Info */}
-            {type.requiredFields && (
+            {selectedRequiredFields.length > 0 && (
               <div className="mt-3">
                 <p className="text-xs text-gray-500 mb-1">
                   Required Information:
                 </p>
                 <div className="flex flex-wrap gap-1">
-                  {JSON.parse(type.requiredFields).map(
-                    (field: string, index: number) => (
+                  {selectedRequiredFields.map((field: string, index: number) => (
                       <button
                         key={index}
                         type="button"
@@ -239,17 +260,17 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
               </div>
             )}
           </motion.div>
-        ))}
+        )}
       </div>
 
       {/* Selected method extra info */}
-      {selectedType && selectedType.requiredFields && (
+      {selectedType && selectedRequiredFields.length > 0 && (
         <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
           <h4 className="font-semibold text-gray-900 mb-2">
             {selectedType.name} details
           </h4>
           <div className="flex flex-wrap gap-2">
-            {JSON.parse(selectedType.requiredFields).map(
+            {selectedRequiredFields.map(
               (field: string, idx: number) => (
                 <button
                   key={idx}
@@ -275,7 +296,7 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
       {/* QR Code Modal */}
       <AnimatePresence>
         {showQRModal && selectedType && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -293,6 +314,7 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setShowQRModal(false)}
                     className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                   >
@@ -324,10 +346,10 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
 
                 <div className="mt-6 flex justify-end">
                   <button
-                    onClick={() => setShowQRModal(false)}
+                    type="submit"
                     className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
                   >
-                    Close
+                    Invest {investmentAmountLabel}
                   </button>
                 </div>
               </div>

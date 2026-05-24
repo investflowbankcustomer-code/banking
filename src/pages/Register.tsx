@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, User, DollarSign, Check, ArrowRight, Calendar, Shield, Phone, MapPin, Hash } from 'lucide-react';
@@ -13,7 +13,6 @@ const Register = () => {
   const [searchParams] = useSearchParams();
   const [step, setStep] = useState(1);
   const [showConsentModal, setShowConsentModal] = useState(true);
-  const [referralError, setReferralError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -204,7 +203,6 @@ const Register = () => {
             await referralService.completeReferral(referralCode, result.user.$id);
           } catch (referralError) {
             console.error('Failed to complete referral:', referralError);
-            setReferralError(referralError instanceof Error ? referralError.message : 'Failed to complete referral');
           }
         }
         // User is automatically logged in, redirect to dashboard

@@ -7,11 +7,9 @@ import {
   LayoutDashboard,
   TrendingUp,
   DollarSign,
-  User,
   Settings,
   Shield,
   FileText,
-  UserPlus,
   LogOut,
   Menu,
   X,
@@ -39,14 +37,12 @@ const Sidebar = () => {
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Investments", href: "/investments", icon: TrendingUp },
     { name: "Transactions", href: "/transactions", icon: DollarSign },
-    { name: "Profile", href: "/profile", icon: User },
     { name: "Settings", href: "/settings", icon: Settings },
   ];
 
   const adminNavigation = isAdmin
     ? [
         { name: "Admin", href: "/admin", icon: Shield },
-        { name: "Referrals", href: "/admin/referrals", icon: UserPlus },
         {
           name: "Admin Transactions",
           href: "/admin/transactions",

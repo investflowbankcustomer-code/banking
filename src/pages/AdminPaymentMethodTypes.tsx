@@ -25,11 +25,14 @@ import toast from 'react-hot-toast';
 
 const AdminPaymentMethodTypes = () => {
   const { databases, DATABASE_ID, COLLECTIONS, storage } = useAuth();
+  const modalInputClassName = 'w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500';
+  const modalDisabledInputClassName = `${modalInputClassName} disabled:bg-gray-100 disabled:text-gray-600`;
   const [paymentMethodTypes, setPaymentMethodTypes] = useState<PaymentMethodType[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedType, setSelectedType] = useState<PaymentMethodType | null>(null);
+  const [setupRequired, setSetupRequired] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterActive, setFilterActive] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -70,6 +73,7 @@ const AdminPaymentMethodTypes = () => {
   const fetchPaymentMethodTypes = async () => {
     try {
       setLoading(true);
+      setSetupRequired(false);
       const response = await databases.listDocuments(
         DATABASE_ID,
         'payment-method-types',
@@ -81,6 +85,7 @@ const AdminPaymentMethodTypes = () => {
       
       // Check if the collection doesn't exist
       if (error.code === 404 || error.message?.includes('not found')) {
+        setSetupRequired(true);
         toast.error('Payment method types collection not found. Please run the setup script first.');
       } else {
         toast.error('Failed to fetch payment method types');
@@ -135,12 +140,26 @@ const AdminPaymentMethodTypes = () => {
     e.preventDefault();
     
     try {
-      let qrCodeUrl = '';
+      const validateFieldList = (value: string, label: string) => {
+        if (!value.trim()) {
+          return;
+        }
+
+        const parsed = JSON.parse(value);
+        if (!Array.isArray(parsed) || parsed.some((field) => typeof field !== 'string')) {
+          throw new Error(`${label} must be a JSON array of strings, for example ["email", "username"]`);
+        }
+      };
+
+      validateFieldList(formData.requiredFields, 'Required Fields');
+      validateFieldList(formData.optionalFields, 'Optional Fields');
+
+      let qrCodeUrl = selectedType?.qrCodeUrl || '';
       
       // Upload QR code if provided
       if (formData.qrCodeFile) {
         const fileId = await handleFileUpload(formData.qrCodeFile);
-        qrCodeUrl = `https://fra.cloud.appwrite.io/v1/storage/buckets/files/files/${fileId}/view?project=68d9353a00112ca03052`;
+        qrCodeUrl = `https://fra.cloud.appwrite.io/v1/storage/buckets/files/files/${fileId}/view?project=6a0b1d5400135b457288&mode=admin`;
       }
 
       const paymentMethodTypeData = {
@@ -282,7 +301,7 @@ const AdminPaymentMethodTypes = () => {
   }
 
   // Show setup message if collection doesn't exist
-  if (paymentMethodTypes.length === 0 && !loading) {
+  if (setupRequired && !loading) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
@@ -572,7 +591,7 @@ const AdminPaymentMethodTypes = () => {
                         type="text"
                         value={formData.type}
                         onChange={(e) => setFormData(prev => ({ ...prev, type: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalDisabledInputClassName}
                         placeholder="e.g., paypal, venmo, cashapp"
                         required
                         disabled={!!selectedType}
@@ -590,7 +609,7 @@ const AdminPaymentMethodTypes = () => {
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                         placeholder="e.g., PayPal, Venmo"
                         required
                       />
@@ -605,7 +624,7 @@ const AdminPaymentMethodTypes = () => {
                       value={formData.description}
                       onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className={modalInputClassName}
                       placeholder="Brief description of this payment method type"
                     />
                   </div>
@@ -618,7 +637,7 @@ const AdminPaymentMethodTypes = () => {
                       <select
                         value={formData.icon}
                         onChange={(e) => setFormData(prev => ({ ...prev, icon: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                       >
                         {iconOptions.map(option => (
                           <option key={option.value} value={option.value}>
@@ -635,7 +654,7 @@ const AdminPaymentMethodTypes = () => {
                       <select
                         value={formData.category}
                         onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value as any }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                         required
                       >
                         {categoryOptions.map(option => (
@@ -656,7 +675,7 @@ const AdminPaymentMethodTypes = () => {
                         type="text"
                         value={formData.requiredFields}
                         onChange={(e) => setFormData(prev => ({ ...prev, requiredFields: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                         placeholder='["email", "username"]'
                       />
                       <p className="text-xs text-gray-500 mt-1">
@@ -672,7 +691,7 @@ const AdminPaymentMethodTypes = () => {
                         type="text"
                         value={formData.optionalFields}
                         onChange={(e) => setFormData(prev => ({ ...prev, optionalFields: e.target.value }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                         placeholder='["phoneNumber", "address"]'
                       />
                       <p className="text-xs text-gray-500 mt-1">
@@ -689,7 +708,7 @@ const AdminPaymentMethodTypes = () => {
                       type="file"
                       accept=".jpg,.jpeg,.png,.gif,.webp"
                       onChange={(e) => setFormData(prev => ({ ...prev, qrCodeFile: e.target.files?.[0] || null }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      className={modalInputClassName}
                     />
                     <p className="text-xs text-gray-500 mt-1">
                       Upload a QR code image (JPG, PNG, GIF, or WebP format)
@@ -714,7 +733,7 @@ const AdminPaymentMethodTypes = () => {
                         type="number"
                         value={formData.sortOrder}
                         onChange={(e) => setFormData(prev => ({ ...prev, sortOrder: parseInt(e.target.value) || 1 }))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                        className={modalInputClassName}
                         min="1"
                       />
                     </div>

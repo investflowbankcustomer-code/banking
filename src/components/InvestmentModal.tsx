@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { X, DollarSign, Smartphone, Wallet, Bitcoin, AlertCircle, Copy, Check } from 'lucide-react';
+import { X, DollarSign, AlertCircle, Check } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getInvestmentPlan, formatCurrency } from '../lib/appwrite';
 import LoadingSpinner from './LoadingSpinner';
@@ -27,7 +27,7 @@ interface Errors {
 }
 
 const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) => {
-  const { createInvestment, userProfile, validateBonusCode } = useAuth();
+  const { createInvestment, validateBonusCode } = useAuth();
   const [formData, setFormData] = useState<FormData>({
     amount: '',
     paymentMethod: '',
@@ -37,8 +37,6 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [selectedPlan, setSelectedPlan] = useState<InvestmentPlan | null>(null);
   const [errors, setErrors] = useState<Errors>({});
-  const [showQRCode, setShowQRCode] = useState<boolean>(false);
-  const [copiedAccountNumber, setCopiedAccountNumber] = useState<boolean>(false);
   const [bonusCodeInfo, setBonusCodeInfo] = useState<{ dailyRate: number; monthlyRate: number; description?: string } | null>(null);
   const [validatingBonusCode, setValidatingBonusCode] = useState<boolean>(false);
 
@@ -48,75 +46,22 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
       // basic plan now starts at $50
       if (amount >= 50) {
         const plan = getInvestmentPlan(amount);
-        setSelectedPlan(plan);
+        setSelectedPlan(plan || null);
         // Reset payment method if it's not available for the new amount
         if (plan && !plan.paymentMethods.includes(formData.paymentMethod)) {
           setFormData(prev => ({ ...prev, paymentMethod: '' }));
-          setShowQRCode(false);
         }
       } else {
         setSelectedPlan(null);
-        setShowQRCode(false);
       }
     } else {
       setSelectedPlan(null);
-      setShowQRCode(false);
     }
   }, [formData.amount]);
-
-  // Copy account number to clipboard
-  const copyAccountNumber = async (): Promise<void> => {
-    if (userProfile?.accountNumber) {
-      try {
-        await navigator.clipboard.writeText(userProfile.accountNumber);
-        setCopiedAccountNumber(true);
-        setTimeout(() => setCopiedAccountNumber(false), 2000);
-      } catch (err) {
-        console.error('Failed to copy account number:', err);
-      }
-    }
-  };
-
-  // Get QR code image for selected payment method
-  const getQRCodeImage = (method: string): string | null => {
-    switch (method) {
-      case 'venmo':
-        return venmoQR;
-      case 'cashapp':
-        return cashappQR;
-      case 'paypal':
-        return paypalQR;
-      case 'crypto':
-        return cryptoQR;
-      default:
-        return null;
-    }
-  };
-
-  // Get payment tag for the method
-  const getPaymentTag = (method: string): string => {
-    switch (method) {
-      case 'venmo':
-        return 'investflowvenmo';
-      case 'cashapp':
-        return 'investflowcashapp';
-      case 'paypal':
-        return 'investflowpaypal';
-      case 'crypto':
-        return 'investflowcrypto';
-      default:
-        return '';
-    }
-  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
-    
-    // Show QR code when payment method is selected
-    if (name === 'paymentMethod' && value) {
-      setShowQRCode(true);
-    }
     
     // Clear errors when user starts typing
     if (errors[name as keyof Errors]) {
@@ -187,10 +132,9 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
       
       if (result.success) {
         // Reset form and close modal
-        setFormData({ amount: '', paymentMethod: '', bonusCode: '' });
+        setFormData({ amount: '', paymentMethod: '', bonusCode: '', selectedPaymentMethodType: null });
         setSelectedPlan(null);
         setErrors({});
-        setShowQRCode(false);
         setBonusCodeInfo(null);
         onClose();
       } else {
@@ -202,36 +146,6 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
       setErrors({ submit: error.message || 'An unexpected error occurred' });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const getPaymentMethodIcon = (method: string): React.ReactElement => {
-    switch (method) {
-      case 'venmo':
-        return <Smartphone className="w-5 h-5" />;
-      case 'cashapp':
-        return <Smartphone className="w-5 h-5" />;
-      case 'paypal':
-        return <Wallet className="w-5 h-5" />;
-      case 'crypto':
-        return <Bitcoin className="w-5 h-5" />;
-      default:
-        return <Wallet className="w-5 h-5" />;
-    }
-  };
-
-  const getPaymentMethodName = (method: string): string => {
-    switch (method) {
-      case 'venmo':
-        return 'Venmo';
-      case 'cashapp':
-        return 'CashApp';
-      case 'paypal':
-        return 'PayPal';
-      case 'crypto':
-        return 'Cryptocurrency';
-      default:
-        return method;
     }
   };
 
@@ -347,6 +261,7 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
                 showQRCode={true}
                 title="Select Payment Method"
                 description="Choose your preferred payment method for this investment"
+                investmentAmountLabel={formData.amount ? formatCurrency(parseFloat(formData.amount) * 100) : ''}
               />
               {errors.paymentMethod && (
                 <div className="flex items-center mt-2 text-sm text-danger-600">
@@ -422,100 +337,6 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ isOpen, onClose }) =>
                 </motion.div>
               )}
             </div>
-          )}
-
-          {/* QR Code Display */}
-          {showQRCode && formData.paymentMethod && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-gray-50 border border-gray-200 rounded-lg p-6"
-            >
-              <div className="text-center">
-                <h4 className="text-lg font-semibold text-gray-900 mb-4">
-                  {getPaymentMethodName(formData.paymentMethod)} Payment
-                </h4>
-                
-                {/* QR Code Image */}
-                <div className="flex justify-center mb-4">
-                  <div className="bg-white p-4 rounded-lg shadow-sm">
-                    <img
-                      src={getQRCodeImage(formData.paymentMethod)}
-                      alt={`${getPaymentMethodName(formData.paymentMethod)} QR Code`}
-                      className="w-48 h-48 object-contain"
-                    />
-                  </div>
-                </div>
-
-                {/* Payment Tag */}
-                <div className="mb-4">
-                  <p className="text-sm text-gray-600 mb-2">Payment Tag:</p>
-                  <div className="bg-white border border-gray-300 rounded-lg p-2 text-center">
-                    <span className="font-mono text-lg font-semibold text-primary-600">
-                      {getPaymentTag(formData.paymentMethod)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Account Number Reminder */}
-                {userProfile?.accountNumber ? (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                    <div className="flex items-start space-x-3">
-                      <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
-                      <div className="text-sm text-yellow-800">
-                        <p className="font-medium mb-2">⚠️ IMPORTANT: Include Your Account Number!</p>
-                        <p className="mb-3">
-                          Always include your unique account number as a comment/note when making payment to avoid loss of funds:
-                        </p>
-                        <div className="bg-white border border-yellow-300 rounded-lg p-3 flex items-center justify-between">
-                          <span className="font-mono text-lg font-bold text-gray-900">
-                            {userProfile.accountNumber}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={copyAccountNumber}
-                            className="ml-2 p-1 text-yellow-600 hover:text-yellow-800 transition-colors"
-                            title="Copy account number"
-                          >
-                            {copiedAccountNumber ? (
-                              <Check className="w-4 h-4" />
-                            ) : (
-                              <Copy className="w-4 h-4" />
-                            )}
-                          </button>
-                        </div>
-                        {copiedAccountNumber && (
-                          <p className="text-xs text-green-600 mt-1">Account number copied!</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                    <div className="flex items-start space-x-3">
-                      <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                      <div className="text-sm text-blue-800">
-                        <p className="font-medium mb-2">📋 Account Number Required</p>
-                        <p className="mb-3">
-                          You need an account number for payment identification. 
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => window.location.href = '/profile'}
-                          className="btn-primary px-4 py-2 text-sm"
-                        >
-                          Get Account Number
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <p className="text-sm text-gray-600">
-                  Scan the QR code with your {getPaymentMethodName(formData.paymentMethod)} app to make payment
-                </p>
-              </div>
-            </motion.div>
           )}
 
           {/* Important Notes */}

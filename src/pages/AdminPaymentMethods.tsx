@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ID } from 'appwrite';
 import ClickToCopy from '../components/ClickToCopy';
 import {
   Plus,
@@ -60,6 +61,7 @@ const AdminPaymentMethods = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const [formData, setFormData] = useState({
+    targetScope: 'single' as 'single' | 'all',
     userId: '',
     type: 'paypal',
     name: '',
@@ -145,7 +147,6 @@ const AdminPaymentMethods = () => {
       }
 
       const paymentMethodData = {
-        userId: formData.userId,
         type: formData.type,
         name: formData.name,
         accountNumber: formData.accountNumber,
@@ -158,23 +159,42 @@ const AdminPaymentMethods = () => {
       };
 
       if (selectedPaymentMethod) {
-        // Update existing payment method
         await databases.updateDocument(
           DATABASE_ID,
           COLLECTIONS.PAYMENT_METHODS,
           selectedPaymentMethod.$id,
-          paymentMethodData
+          {
+            ...paymentMethodData,
+            userId: formData.userId
+          }
         );
         toast.success('Payment method updated successfully!');
       } else {
-        // Create new payment method
-        await databases.createDocument(
-          DATABASE_ID,
-          COLLECTIONS.PAYMENT_METHODS,
-          `payment_${Date.now()}`,
-          paymentMethodData
+        const targetUsers = formData.targetScope === 'all'
+          ? users
+          : users.filter(user => user.userId === formData.userId);
+
+        if (targetUsers.length === 0) {
+          toast.error(formData.targetScope === 'all' ? 'No users found' : 'Please select a user');
+          return;
+        }
+
+        await Promise.all(targetUsers.map(user =>
+          databases.createDocument(
+            DATABASE_ID,
+            COLLECTIONS.PAYMENT_METHODS,
+            ID.unique(),
+            {
+              ...paymentMethodData,
+              userId: user.userId
+            }
+          )
+        ));
+
+        toast.success(formData.targetScope === 'all'
+          ? `Payment method added for ${targetUsers.length} users successfully!`
+          : 'Payment method added successfully!'
         );
-        toast.success('Payment method added successfully!');
       }
 
       setShowAddModal(false);
@@ -191,6 +211,7 @@ const AdminPaymentMethods = () => {
   const handleEdit = (paymentMethod: PaymentMethod) => {
     setSelectedPaymentMethod(paymentMethod);
     setFormData({
+      targetScope: 'single',
       userId: paymentMethod.userId,
       type: paymentMethod.type,
       name: paymentMethod.name,
@@ -240,6 +261,7 @@ const AdminPaymentMethods = () => {
 
   const resetForm = () => {
     setFormData({
+      targetScope: 'single',
       userId: '',
       type: 'paypal',
       name: '',
@@ -495,6 +517,22 @@ const AdminPaymentMethods = () => {
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {!selectedPaymentMethod && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Add For
+                      </label>
+                      <select
+                        value={formData.targetScope}
+                        onChange={(e) => setFormData(prev => ({ ...prev, targetScope: e.target.value as 'single' | 'all', userId: e.target.value === 'all' ? '' : prev.userId }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
+                      >
+                        <option value="single">Single User</option>
+                        <option value="all">All Users</option>
+                      </select>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -504,9 +542,12 @@ const AdminPaymentMethods = () => {
                         value={formData.userId}
                         onChange={(e) => setFormData(prev => ({ ...prev, userId: e.target.value }))}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-                        required
+                        required={selectedPaymentMethod || formData.targetScope === 'single'}
+                        disabled={!selectedPaymentMethod && formData.targetScope === 'all'}
                       >
-                        <option value="">Select User</option>
+                        <option value="">
+                          {formData.targetScope === 'all' && !selectedPaymentMethod ? 'All Users' : 'Select User'}
+                        </option>
                         {users.map(user => (
                           <option key={user.userId} value={user.userId}>
                             {user.name} ({user.email})

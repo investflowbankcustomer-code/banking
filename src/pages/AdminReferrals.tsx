@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { AdminReferralDashboard } from '../components/AdminReferralDashboard';
 
 const AdminReferrals: React.FC = () => {

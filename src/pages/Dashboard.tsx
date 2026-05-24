@@ -33,7 +33,6 @@ import {
   calculateMonthlyInterest,
   getInvestmentPlan,
 } from "../lib/appwrite";
-import UserReferralPanel from "../components/UserReferralPanel";
 import InvestmentModal from "../components/InvestmentModal";
 import WithdrawalModal from "../components/WithdrawalModal";
 import TransferModal from "../components/TransferModal";
@@ -61,8 +60,9 @@ const Dashboard = () => {
     return sum;
   }, 0);
 
-  // Use actual user profile balances instead of recalculating from transactions
-  const totalEarnings = userProfile?.totalBalance || 0;
+  const totalEarnings = transactions
+    .filter((t) => t.type === "earning" && t.status === "completed")
+    .reduce((sum, t) => sum + t.amount, 0);
   const availableBalance = userProfile?.availableBalance || 0;
 
   // Calculate withdrawals for display purposes only

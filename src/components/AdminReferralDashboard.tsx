@@ -4,18 +4,22 @@ import { formatCurrency } from '../lib/appwrite';
 
 interface ReferralDetail {
   $id: string;
+  referrerId: string;
+  refereeId?: string;
   referralCode: string;
   status: string;
   referralDate: string;
-  referrer: {
+  referrer?: {
     name: string;
     email: string;
-    balance: number;
+    balance?: number;
+    totalBalance?: number;
   };
   referee?: {
     name: string;
     email: string;
-    balance: number;
+    balance?: number;
+    totalBalance?: number;
   };
 }
 
@@ -75,10 +79,10 @@ export const AdminReferralDashboard: React.FC = () => {
               <tr key={referral.$id}>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">
-                    {referral.referrer.name}
+                    {referral.referrer?.name || 'Unknown User'}
                   </div>
                   <div className="text-sm text-gray-500">
-                    {referral.referrer.email}
+                    {referral.referrer?.email || referral.referrerId}
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">

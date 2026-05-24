@@ -108,7 +108,9 @@ const Investments: React.FC = () => {
   };
 
   const totalInvested = investments.reduce((sum, inv) => sum + (inv.status === 'active' ? inv.amount : 0), 0);
-  const totalEarnings = userProfile?.totalBalance || 0;
+  const totalEarnings = transactions
+    .filter(t => t.type === 'earning' && t.status === 'completed')
+    .reduce((sum, t) => sum + t.amount, 0);
   const availableBalance = userProfile?.availableBalance || 0;
 
   // Calculate withdrawals for display purposes only

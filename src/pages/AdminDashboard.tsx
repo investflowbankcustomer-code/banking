@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import ClickToCopy from '../components/ClickToCopy';
 import {
   TrendingUp,
@@ -2182,20 +2183,20 @@ const AdminDashboard = () => {
               <p className="text-gray-600 mt-1">Manage user payment methods and QR codes</p>
             </div>
             <div className="flex space-x-2">
-              <a
-                href="/admin/payment-methods"
+              <Link
+                to="/admin/payment-methods"
                 className="btn-primary px-4 py-2 flex items-center space-x-2"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>Manage Payment Methods</span>
-              </a>
-              <a
-                href="/admin/payment-method-types"
+              </Link>
+              <Link
+                to="/admin/payment-method-types"
                 className="btn-secondary px-4 py-2 flex items-center space-x-2"
               >
                 <Settings className="w-4 h-4" />
                 <span>Manage Types</span>
-              </a>
+              </Link>
             </div>
           </div>
         </div>

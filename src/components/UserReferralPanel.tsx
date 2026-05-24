@@ -21,8 +21,15 @@ const UserReferralPanel: React.FC = () => {
   const loadStats = async () => {
     if (!user?.$id) return;
     try {
-      const stats = await referralService.getUserReferralStats(user.$id);
+      const [stats, referrals] = await Promise.all([
+        referralService.getUserReferralStats(user.$id),
+        referralService.getReferralsByUser(user.$id),
+      ]);
+      const existingCode = referrals.find((referral) => referral.referralCode)?.referralCode;
       setStats(stats);
+      if (existingCode) {
+        setReferralCode(existingCode);
+      }
       setLoading(false);
     } catch (error) {
       console.error('Error loading referral stats:', error);
