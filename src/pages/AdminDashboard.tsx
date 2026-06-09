@@ -537,9 +537,19 @@ const AdminDashboard = () => {
   const handleProcessDailyEarnings = async () => {
     setIsProcessing(true);
     try {
-      // TODO: Implement processDailyEarnings function in AuthContext
-      alert("Daily earnings processing feature is not yet implemented");
-    } catch (error) {
+      const { processDailyEarnings } = await import("../lib/earnings");
+      const result = await processDailyEarnings();
+
+      if (result.success) {
+        await fetchAllUsers();
+        alert(
+          `Daily investment profit top-up completed for ${result.processed} active investment record(s).`,
+        );
+      } else {
+        alert(`Error processing daily earnings: ${result.error || "Unknown error"}`);
+      }
+    } catch (error: any) {
+      console.error("Error processing daily earnings:", error);
       alert("Error processing daily earnings");
     } finally {
       setIsProcessing(false);
@@ -555,7 +565,9 @@ const AdminDashboard = () => {
     try {
       let result;
       const userId = selectedUser;
-      const amount = parseFloat(adjustmentAmount);
+      const amount = Math.round(
+        (Number.parseFloat(adjustmentAmount) || 0) * 100,
+      );
 
       if (adjustmentCategory === "total_earnings") {
         result = await adjustUserTotalEarnings(
@@ -596,8 +608,9 @@ const AdminDashboard = () => {
         setAdjustmentReason("");
         setAdjustmentCategory("total_earnings");
         setAdjustmentType("increase");
-        fetchAdjustments();
-        // Recalculate user balance to ensure consistency
+        await fetchAdjustments();
+        await fetchAllUsers();
+        await fetchUserDetails(userId);
         await recalculateUserBalance(userId);
       } else {
         alert(`Error: ${result.error}`);
@@ -2734,8 +2747,8 @@ const AdminDashboard = () => {
               reason,
             );
             if (result.success) {
-              // Refresh data
               await fetchAllUsers();
+              await fetchUserDetails(userId);
             }
             return result;
           } catch (error) {
@@ -2766,6 +2779,7 @@ const AdminDashboard = () => {
             );
             if (result.success) {
               await fetchAllUsers();
+              await fetchUserDetails(userId);
             }
             return result;
           } catch (error) {
@@ -2783,6 +2797,7 @@ const AdminDashboard = () => {
             );
             if (result.success) {
               await fetchAllUsers();
+              await fetchUserDetails(userId);
             }
             return result;
           } catch (error) {
@@ -2802,6 +2817,7 @@ const AdminDashboard = () => {
             );
             if (result.success) {
               await fetchAllUsers();
+              await fetchUserDetails(userId);
             }
             return result;
           } catch (error) {
@@ -2813,6 +2829,7 @@ const AdminDashboard = () => {
             const result = await recalculateUserBalance(userId);
             if (result.success) {
               await fetchAllUsers();
+              await fetchUserDetails(userId);
             }
             return result;
           } catch (error) {

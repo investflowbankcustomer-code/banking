@@ -133,7 +133,7 @@ const Dashboard = () => {
       clickable: true,
     },
     {
-      title: "Total Earnings",
+      title: "Lifetime Earnings",
       value: showBalance ? formatCurrency(totalEarnings) : "••••••",
       change: "+24.8%",
       changeType: "positive",
@@ -195,7 +195,7 @@ const Dashboard = () => {
           : "0",
     },
     {
-      name: "Total Earnings",
+      name: "Lifetime Earnings",
       value: totalEarnings,
       color: "#10B981", // Green
       percentage:

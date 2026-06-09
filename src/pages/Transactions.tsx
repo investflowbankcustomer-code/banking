@@ -344,7 +344,7 @@ const Transactions = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-gray-600">
-                        Total Earnings
+                        Lifetime Earnings
                       </p>
                       <p className="text-2xl font-bold text-white mt-2">
                         {formatCurrency(totalEarnings)}

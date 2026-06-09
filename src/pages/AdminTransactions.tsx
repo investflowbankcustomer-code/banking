@@ -16,13 +16,21 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency } from '../lib/appwrite';
 import { databases, DATABASE_ID, COLLECTIONS } from '../lib/appwrite';
+import {
+  adjustUserAvailableBalance,
+  adjustUserEarnings,
+  adjustUserTotalEarnings,
+  adjustUserWithdrawals,
+  recalculateUserBalance,
+} from '../lib/earnings';
 import { Query } from 'appwrite';
-import type { Transaction } from '../types/appwrite';
+import type { Investment, Transaction } from '../types/appwrite';
 import UserDetailsModal from '../components/UserDetailsModal';
 
 const AdminTransactions = () => {
   const { userProfile, simulateTransactionStatusChange, updateUser } = useAuth();
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
+  const [allInvestments, setAllInvestments] = useState<Investment[]>([]);
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('pending');
@@ -65,6 +73,14 @@ const AdminTransactions = () => {
       );
       setAllTransactions(transactionsResponse.documents as unknown as Transaction[]);
       
+      // Fetch all investments
+      const investmentsResponse = await databases.listDocuments(
+        DATABASE_ID,
+        COLLECTIONS.INVESTMENTS,
+        [Query.orderDesc('$createdAt')]
+      );
+      setAllInvestments(investmentsResponse.documents as unknown as Investment[]);
+
       // Fetch all users
       const usersResponse = await databases.listDocuments(
         DATABASE_ID,
@@ -601,12 +617,22 @@ const AdminTransactions = () => {
         onClose={handleCloseUserDetails}
         user={selectedUserForDetails}
         transactions={selectedUserForDetails ? allTransactions.filter(t => t.userId === selectedUserForDetails.userId) : []}
-        investments={[]} // You can add investments filtering here if needed
+        investments={selectedUserForDetails ? allInvestments.filter(i => i.userId === selectedUserForDetails.userId) : []}
         paymentMethods={[]} // You can add payment methods filtering here if needed
         onUpdateUser={updateUser}
-        onAdjustEarnings={async (_userId, _amount, _type, _reason) => {
-          // Implement earnings adjustment logic here
-          return { success: true };
+        onAdjustEarnings={async (userId, amount, type, reason) => {
+          const result = await adjustUserEarnings(
+            userId,
+            amount,
+            type,
+            reason,
+            userProfile?.$id || userProfile?.userId || 'system',
+          );
+          if (result.success) {
+            await fetchAllData();
+            await recalculateUserBalance(userId);
+          }
+          return result;
         }}
         onUpdatePaymentMethod={async (_paymentMethodId, _updates) => {
           // Implement payment method update logic here
@@ -624,17 +650,49 @@ const AdminTransactions = () => {
             return { success: false, error: 'Failed to update transaction' };
           }
         }}
-        onAdjustTotalEarnings={async (_userId, _amount, _type, _reason) => {
-          return { success: true };
+        onAdjustTotalEarnings={async (userId, amount, type, reason) => {
+          const result = await adjustUserTotalEarnings(
+            userId,
+            amount,
+            type,
+            reason,
+            userProfile?.$id || userProfile?.userId || 'system',
+          );
+          if (result.success) {
+            await fetchAllData();
+            await recalculateUserBalance(userId);
+          }
+          return result;
         }}
-        onAdjustAvailableBalance={async (_userId, _amount, _type, _reason) => {
-          return { success: true };
+        onAdjustAvailableBalance={async (userId, amount, type, reason) => {
+          const result = await adjustUserAvailableBalance(
+            userId,
+            amount,
+            type,
+            reason,
+            userProfile?.$id || userProfile?.userId || 'system',
+          );
+          if (result.success) {
+            await fetchAllData();
+            await recalculateUserBalance(userId);
+          }
+          return result;
         }}
-        onAdjustWithdrawals={async (_userId, _amount, _reason) => {
-          return { success: true };
+        onAdjustWithdrawals={async (userId, amount, reason) => {
+          const result = await adjustUserWithdrawals(
+            userId,
+            amount,
+            reason,
+            userProfile?.$id || userProfile?.userId || 'system',
+          );
+          if (result.success) {
+            await fetchAllData();
+            await recalculateUserBalance(userId);
+          }
+          return result;
         }}
-        onRecalculateBalance={async (_userId) => {
-          return { success: true };
+        onRecalculateBalance={async (userId) => {
+          return await recalculateUserBalance(userId);
         }}
         isAdmin={isAdmin}
       />

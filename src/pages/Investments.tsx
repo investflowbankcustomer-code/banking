@@ -200,7 +200,7 @@ const Investments: React.FC = () => {
           <div className="card-body p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Earnings</p>
+                <p className="text-sm font-medium text-gray-600">Lifetime Earnings</p>
                 <p className="text-2xl font-bold text-white mt-2">
                   {formatCurrency(totalEarnings)}
                 </p>

@@ -171,7 +171,7 @@ const TransactionAnalytics: React.FC<TransactionAnalyticsProps> = ({ transaction
         <div className="bg-white p-4 rounded-lg border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">Total Earnings</p>
+              <p className="text-sm font-medium text-gray-600">Lifetime Earnings</p>
               <p className="text-2xl font-bold text-green-600">{formatCurrency(totalEarnings)}</p>
               <p className="text-xs text-gray-500 mt-1">From all sources</p>
             </div>
@@ -390,7 +390,7 @@ const TransactionAnalytics: React.FC<TransactionAnalyticsProps> = ({ transaction
         <div className="bg-gradient-to-r from-green-500 to-green-600 p-6 rounded-lg text-white">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-green-100">Total Earnings</p>
+              <p className="text-green-100">Lifetime Earnings</p>
               <p className="text-2xl font-bold">{formatCurrency(totalEarnings)}</p>
             </div>
             <DollarSign className="w-8 h-8 text-green-200" />

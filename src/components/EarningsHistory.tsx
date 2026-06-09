@@ -180,7 +180,7 @@ const EarningsHistory: React.FC = () => {
           <div className="card-body p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Earnings</p>
+                <p className="text-sm font-medium text-gray-600">Lifetime Earnings</p>
                 <p className="text-2xl font-bold text-gray-900 mt-2">
                   {formatCurrency(stats.totalEarnings)}
                 </p>

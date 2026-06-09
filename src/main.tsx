@@ -7,8 +7,9 @@ import { NotificationProvider } from './contexts/NotificationContext'
 import { Toaster } from 'react-hot-toast'
 import { cronService } from './lib/cron'
 
-// Initialize cron service for daily earnings processing
-if (process.env.NODE_ENV === 'development') {
+// Initialize cron service for daily earnings processing so active investment profits
+// are credited automatically for users on the current plan.
+if (typeof window !== 'undefined') {
   console.log('Starting earnings cron service...');
   cronService.startDailyEarningsCron();
 }

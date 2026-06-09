@@ -21,7 +21,7 @@ export interface EarningsAdjustment {
   $createdAt: string;
   $updatedAt: string;
   userId: string;
-  amount: number; // Adjustment amount in cents (can be negative)
+  amount: number; // Adjustment amount in cents (stored as a positive magnitude)
   type: 'increase' | 'decrease';
   reason: string;
   adminId: string;
@@ -174,8 +174,9 @@ export const adjustUserEarnings = async (
   adminId: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
-    const adjustmentAmount = type === 'increase' ? amount : -amount;
-    
+    const adjustmentAmount = type === 'increase' ? Math.abs(amount) : -Math.abs(amount);
+    const storedAmount = Math.abs(adjustmentAmount);
+
     // Create earnings adjustment record
     const adjustment = await databases.createDocument(
       DATABASE_ID,
@@ -183,7 +184,7 @@ export const adjustUserEarnings = async (
       ID.unique(),
       {
         userId: userId,
-        amount: adjustmentAmount,
+        amount: storedAmount,
         type: type,
         reason: reason,
         adminId: adminId,
@@ -337,7 +338,8 @@ export const adjustUserTotalEarnings = async (
   adminId?: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
-    const adjustmentAmount = type === 'increase' ? amount : -amount;
+    const adjustmentAmount = type === 'increase' ? Math.abs(amount) : -Math.abs(amount);
+    const storedAmount = Math.abs(adjustmentAmount);
 
     // Create earnings adjustment record
     const adjustment = await databases.createDocument(
@@ -346,7 +348,7 @@ export const adjustUserTotalEarnings = async (
       ID.unique(),
       {
         userId: userId,
-        amount: adjustmentAmount,
+        amount: storedAmount,
         type: type,
         reason: reason,
         adminId: adminId || 'system',
@@ -391,7 +393,8 @@ export const adjustUserAvailableBalance = async (
   adminId?: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
-    const adjustmentAmount = type === 'increase' ? amount : -amount;
+    const adjustmentAmount = type === 'increase' ? Math.abs(amount) : -Math.abs(amount);
+    const storedAmount = Math.abs(adjustmentAmount);
 
     // Get user profile
     const userResponse = await databases.listDocuments(
@@ -414,7 +417,7 @@ export const adjustUserAvailableBalance = async (
       ID.unique(),
       {
         userId: userId,
-        amount: adjustmentAmount,
+        amount: storedAmount,
         type: type,
         reason: reason,
         adminId: adminId || 'system',
@@ -449,6 +452,8 @@ export const adjustUserWithdrawals = async (
   adminId?: string
 ): Promise<{ success: boolean; error?: string }> => {
   try {
+    const storedAmount = Math.abs(amount);
+
     // Create withdrawal adjustment record
     const adjustment = await databases.createDocument(
       DATABASE_ID,
@@ -456,7 +461,7 @@ export const adjustUserWithdrawals = async (
       ID.unique(),
       {
         userId: userId,
-        amount: -Math.abs(amount),
+        amount: storedAmount,
         type: 'decrease',
         reason: reason,
         adminId: adminId || 'system',

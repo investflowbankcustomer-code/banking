@@ -123,7 +123,12 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   const [showSSN, setShowSSN] = React.useState(false);
   const [showSecretPhrase, setShowSecretPhrase] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<
-    "overview" | "pending" | "adjustments" | "account-actions" | "transactions"
+    | "overview"
+    | "pending"
+    | "adjustments"
+    | "account-actions"
+    | "transactions"
+    | "active-investments"
   >("overview");
   const [adjustmentAmount, setAdjustmentAmount] = React.useState("");
   const [adjustmentType, setAdjustmentType] = React.useState<
@@ -155,7 +160,9 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
     setIsProcessing(true);
     try {
       let result: any;
-      const amount = parseFloat(adjustmentAmount);
+      const amount = Math.round(
+        (Number.parseFloat(adjustmentAmount) || 0) * 100,
+      );
 
       if (adjustmentCategory === "total_earnings" && onAdjustTotalEarnings) {
         result = await onAdjustTotalEarnings(
@@ -197,13 +204,18 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
           await onRecalculateBalance(user.userId);
         }
 
+        // Refresh the current user details in the modal immediately
+        if (onRefreshUserData) {
+          await onRefreshUserData(user.userId);
+        }
+
         setAdjustmentAmount("");
         setAdjustmentReason("");
         setAdjustmentType("increase");
 
         const categoryLabel =
           adjustmentCategory === "total_earnings"
-            ? "Total Earnings"
+            ? "Lifetime Earnings"
             : adjustmentCategory === "available_balance"
               ? "Available Balance"
               : "Withdrawal";
@@ -439,10 +451,13 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   };
 
   // Calculate user statistics
-  const totalInvestments = investments.reduce(
-    (sum, inv) => sum + (inv.amount || 0),
-    0,
-  );
+  const totalInvestments = transactions
+    .filter(
+      (transaction) =>
+        transaction.type === "investment" &&
+        (transaction.status === "completed" || transaction.status === "active"),
+    )
+    .reduce((sum, transaction) => sum + (transaction.amount || 0), 0);
   const totalTransactions = transactions.length;
   const totalEarnings = transactions
     .filter((t) => t.type === "earning" || t.type === "interest_payment")
@@ -453,6 +468,9 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   const pendingTransactionsCount = transactions.filter(
     (t) => t.status === "pending",
   ).length;
+  const activeInvestments = investments.filter(
+    (investment) => investment.status === "active",
+  );
   const verifiedPaymentMethods = paymentMethods.filter(
     (pm) => pm.status === "verified",
   ).length;
@@ -465,12 +483,14 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
     (t) => t.status === "pending",
   );
   const pendingInvestments = investments.filter((i) => i.status === "pending");
+  const pendingInvestmentTransactions = pendingTransactions.filter(
+    (t) => t.type === "investment" && t.investmentId,
+  );
   const pendingPaymentMethodsList = paymentMethods.filter(
     (pm) => pm.status === "pending",
   );
   const isUserPendingVerification = user.status === "pending_verification";
   const totalPendingItems =
-    pendingTransactions.length +
     pendingInvestments.length +
     pendingPaymentMethodsList.length +
     (isUserPendingVerification ? 1 : 0);
@@ -611,6 +631,11 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                     icon: Shield,
                   },
                   { id: "transactions", name: "Transactions", icon: BarChart3 },
+                  {
+                    id: "active-investments",
+                    name: "Active Investment",
+                    icon: TrendingUp,
+                  },
                 ].map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -1008,10 +1033,18 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-sm text-gray-600">
-                                Total Earnings
+                                Lifetime Earnings
                               </span>
                               <span className="text-sm font-semibold text-green-600">
                                 {formatCurrency(totalEarnings)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-gray-600">
+                                Available Balance
+                              </span>
+                              <span className="text-sm font-semibold text-green-600">
+                                {formatCurrency(user.availableBalance)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
@@ -1188,79 +1221,6 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                     </span>
                   </div>
 
-                  {/* Pending Transactions */}
-                  {pendingTransactions.length > 0 && (
-                    <div className="bg-white border border-gray-200 rounded-lg p-6">
-                      <h4 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                        <Clock className="w-5 h-5 mr-2 text-amber-600" />
-                        Pending Transactions ({pendingTransactions.length})
-                      </h4>
-                      <div className="space-y-3">
-                        {pendingTransactions.map((transaction, index) => (
-                          <div
-                            key={
-                              transaction.$id || `pending-transaction-${index}`
-                            }
-                            className="p-3 bg-amber-50 border border-amber-200 rounded-lg"
-                          >
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center space-x-3">
-                                <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center">
-                                  <DollarSign className="w-4 h-4 text-amber-600" />
-                                </div>
-                                <div>
-                                  <p className="text-sm font-medium text-gray-900 capitalize">
-                                    {transaction.type}
-                                  </p>
-                                  <p className="text-xs text-gray-600">
-                                    {transaction.description}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-sm font-semibold text-gray-900">
-                                  {formatCurrency(transaction.amount)}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {new Date(
-                                    transaction.$createdAt,
-                                  ).toLocaleDateString()}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <div className="text-xs text-gray-600">
-                                Transaction ID: {transaction.$id}
-                              </div>
-                              {isAdmin && onUpdateTransaction && (
-                                <div className="flex items-center space-x-2">
-                                  <button
-                                    onClick={() =>
-                                      handleAcceptTransaction(transaction.$id)
-                                    }
-                                    className="btn-success px-3 py-1 text-xs"
-                                  >
-                                    <Check className="w-3 h-3 mr-1" />
-                                    Accept
-                                  </button>
-                                  <button
-                                    onClick={() =>
-                                      handleRejectTransaction(transaction.$id)
-                                    }
-                                    className="btn-danger px-3 py-1 text-xs"
-                                  >
-                                    <X className="w-3 h-3 mr-1" />
-                                    Reject
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
                   {/* Pending Investments */}
                   {pendingInvestments.length > 0 && (
                     <div className="bg-white border border-gray-200 rounded-lg p-6">
@@ -1269,54 +1229,92 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                         Pending Investments ({pendingInvestments.length})
                       </h4>
                       <div className="space-y-3">
-                        {pendingInvestments.map((investment, index) => (
-                          <div
-                            key={
-                              investment.$id || `pending-investment-${index}`
-                            }
-                            className="p-3 bg-blue-50 border border-blue-200 rounded-lg"
-                          >
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center space-x-3">
-                                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                                  <TrendingUp className="w-4 h-4 text-blue-600" />
-                                </div>
-                                <div>
-                                  <p className="text-sm font-medium text-gray-900">
-                                    {investment.plan}
+                        {pendingInvestments.map((investment, index) => {
+                          const linkedTransaction =
+                            pendingInvestmentTransactions.find(
+                              (t) => t.investmentId === investment.$id,
+                            );
+                          const planLabel =
+                            getInvestmentPlan(investment.amount / 100)?.name ||
+                            investment.plan ||
+                            "Investment Plan";
+                          const transactionLabel =
+                            linkedTransaction?.description ||
+                            `Investment of ${formatCurrency(investment.amount)} via ${investment.paymentMethod || "deposit"}`;
+                          const transactionAmount =
+                            linkedTransaction?.amount ?? investment.amount;
+                          const transactionId =
+                            linkedTransaction?.$id || investment.$id;
+
+                          return (
+                            <div
+                              key={
+                                investment.$id || `pending-investment-${index}`
+                              }
+                              className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3"
+                            >
+                              <div className="flex items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-gray-900 capitalize">
+                                    investment
                                   </p>
-                                  <p className="text-xs text-gray-600">
-                                    {investment.interestRate}% interest rate
+                                  <p className="text-xs text-gray-600 mt-1">
+                                    {transactionLabel}
+                                  </p>
+                                  <p className="text-sm font-semibold text-gray-900 mt-2">
+                                    {formatCurrency(transactionAmount)}
                                   </p>
                                 </div>
-                              </div>
-                              <div className="text-right">
-                                <p className="text-sm font-semibold text-gray-900">
-                                  {formatCurrency(investment.amount)}
-                                </p>
-                                <p className="text-xs text-gray-500">
+                                <div className="text-right text-xs text-gray-500">
                                   {new Date(
                                     investment.$createdAt,
                                   ).toLocaleDateString()}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="text-xs text-gray-600">
+                                  Transaction ID: {transactionId}
+                                </div>
+                                {isAdmin && (
+                                  <div className="flex items-center space-x-2">
+                                    <button
+                                      onClick={() =>
+                                        handleAcceptTransaction(transactionId)
+                                      }
+                                      className="btn-success px-3 py-1 text-xs"
+                                    >
+                                      <Check className="w-3 h-3 mr-1" />
+                                      Accept
+                                    </button>
+                                    <button
+                                      onClick={() =>
+                                        handleRejectTransaction(transactionId)
+                                      }
+                                      className="btn-danger px-3 py-1 text-xs"
+                                    >
+                                      <X className="w-3 h-3 mr-1" />
+                                      Reject
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="border-t border-blue-100 pt-3">
+                                <p className="text-sm font-medium text-gray-900">
+                                  {planLabel}
+                                </p>
+                                <p className="text-xs text-gray-600 mt-1">
+                                  {investment.interestRate}% monthly rate •{" "}
+                                  {formatCurrency(investment.amount)}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-2">
+                                  Investment ID: {investment.$id}
                                 </p>
                               </div>
                             </div>
-                            <div className="flex items-center justify-between">
-                              <div className="text-xs text-gray-600">
-                                Investment ID: {investment.$id}
-                              </div>
-                              <button
-                                onClick={() =>
-                                  onViewUser && onViewUser(investment.userId)
-                                }
-                                className="btn-secondary px-3 py-1 text-xs"
-                              >
-                                <Eye className="w-3 h-3 mr-1" />
-                                View User
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1506,7 +1504,7 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                         className="form-input"
                       >
                         <option value="total_earnings">
-                          Total Earnings (with transaction record)
+                          Lifetime Earnings (with transaction record)
                         </option>
                         <option value="available_balance">
                           Available Balance (direct adjustment)
@@ -1640,7 +1638,9 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                         </p>
                       </div>
                       <div className="text-center p-4 bg-purple-50 rounded-lg">
-                        <p className="text-sm text-gray-600">Total Earnings</p>
+                        <p className="text-sm text-gray-600">
+                          Lifetime Earnings
+                        </p>
                         <p className="text-xl font-bold text-purple-600">
                           {formatCurrency(totalEarnings)}
                         </p>
@@ -1894,138 +1894,6 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
 
               {activeTab === "transactions" && (
                 <div className="space-y-6">
-                  {/* Investments Section */}
-                  {investments.length > 0 && (
-                    <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                        Active Investments
-                      </h3>
-                      <div className="space-y-4">
-                        {investments.map((investment, index) => {
-                          const plan = getInvestmentPlan(investment.amount);
-                          const monthlyEarnings = calculateMonthlyInterest(
-                            investment.amount,
-                            investment.interestRate,
-                          );
-                          const investmentEarnings = transactions
-                            .filter(
-                              (t) =>
-                                t.investmentId === investment.$id &&
-                                t.type === "earning" &&
-                                t.status === "completed",
-                            )
-                            .reduce((sum, t) => sum + t.amount, 0);
-                          const roi =
-                            investment.amount > 0
-                              ? (
-                                  (investmentEarnings / investment.amount) *
-                                  100
-                                ).toFixed(1)
-                              : 0;
-
-                          return (
-                            <motion.div
-                              key={investment.$id || index}
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              transition={{ duration: 0.3, delay: index * 0.1 }}
-                              className="bg-white border border-gray-200 rounded-lg p-4 sm:p-6 hover:shadow-md transition-shadow"
-                            >
-                              <div className="flex items-start justify-between mb-4">
-                                <div>
-                                  <h4 className="text-xl font-semibold text-gray-900">
-                                    {formatCurrency(investment.amount)}
-                                  </h4>
-                                  <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
-                                    <span className="text-gray-600">
-                                      {plan?.name || "Investment Plan"}
-                                    </span>
-                                    <span className="text-gray-400">•</span>
-                                    <span className="text-primary-600 font-medium">
-                                      {investment.interestRate}% monthly rate
-                                    </span>
-                                    <span className="text-gray-400">•</span>
-                                    <span className="text-gray-600 capitalize">
-                                      {investment.status}
-                                    </span>
-                                  </div>
-                                </div>
-                                <span
-                                  className={`px-3 py-1 rounded-full text-xs font-medium ${
-                                    investment.status === "active"
-                                      ? "bg-green-100 text-green-800"
-                                      : investment.status === "pending"
-                                        ? "bg-amber-100 text-amber-800"
-                                        : "bg-gray-100 text-gray-800"
-                                  }`}
-                                >
-                                  {investment.status}
-                                </span>
-                              </div>
-
-                              <div className="text-sm text-gray-600 mb-4">
-                                Started:{" "}
-                                {new Date(
-                                  investment.$createdAt,
-                                ).toLocaleDateString("en-US")}{" "}
-                                at{" "}
-                                {new Date(
-                                  investment.$createdAt,
-                                ).toLocaleTimeString("en-US", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  hour12: true,
-                                })}
-                              </div>
-
-                              {investment.status === "active" && (
-                                <div className="mt-4 pt-4 border-t border-gray-200">
-                                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                                    <div>
-                                      <p className="text-xs text-gray-500 mb-1">
-                                        Total Earned
-                                      </p>
-                                      <p className="text-sm font-semibold text-green-600">
-                                        {formatCurrency(investmentEarnings)}
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <p className="text-xs text-gray-500 mb-1">
-                                        Monthly Income
-                                      </p>
-                                      <p className="text-sm font-semibold text-blue-600">
-                                        {formatCurrency(monthlyEarnings)}
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <p className="text-xs text-gray-500 mb-1">
-                                        ROI
-                                      </p>
-                                      <p className="text-sm font-semibold text-gray-900">
-                                        {roi}%
-                                      </p>
-                                    </div>
-                                    <div>
-                                      <p className="text-xs text-gray-500 mb-1">
-                                        Total Value
-                                      </p>
-                                      <p className="text-sm font-semibold text-gray-900">
-                                        {formatCurrency(
-                                          investment.amount +
-                                            investmentEarnings,
-                                        )}
-                                      </p>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </motion.div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
                   {/* Transactions Section */}
                   {transactions.length > 0 && (
                     <div>
@@ -2043,7 +1911,12 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                                 duration: 0.3,
                                 delay: index * 0.05,
                               }}
-                              className="p-4 hover:bg-gray-50 transition-colors"
+                              className={`p-4 transition-colors ${
+                                transaction.status === "failed" ||
+                                transaction.status === "rejected"
+                                  ? "bg-red-50 hover:bg-red-100 border border-red-100"
+                                  : "hover:bg-gray-50"
+                              }`}
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center space-x-4">
@@ -2147,6 +2020,169 @@ const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                       </h3>
                       <p className="text-gray-600">
                         This user has no transaction or investment history yet.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "active-investments" && (
+                <div className="space-y-6">
+                  {activeInvestments.length > 0 ? (
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                        Active Investments
+                      </h3>
+                      <div className="space-y-4">
+                        {activeInvestments.map((investment, index) => {
+                          const planLabel =
+                            getInvestmentPlan(investment.amount / 100)?.name ||
+                            investment.plan ||
+                            "Investment Plan";
+                          const monthlyEarnings = calculateMonthlyInterest(
+                            investment.amount,
+                            investment.interestRate,
+                          );
+                          const linkedTransaction = transactions.find(
+                            (t) =>
+                              t.type === "investment" &&
+                              t.investmentId === investment.$id,
+                          );
+                          const linkedPaymentMethod = paymentMethods.find(
+                            (method) =>
+                              method.name?.toLowerCase() ===
+                                linkedTransaction?.paymentMethod?.toLowerCase() ||
+                              method.type?.toLowerCase() ===
+                                linkedTransaction?.paymentMethod?.toLowerCase() ||
+                              method.$id === linkedTransaction?.paymentMethod,
+                          );
+                          const investmentEarnings = transactions
+                            .filter(
+                              (t) =>
+                                t.investmentId === investment.$id &&
+                                t.type === "earning" &&
+                                t.status === "completed",
+                            )
+                            .reduce((sum, t) => sum + t.amount, 0);
+                          const roi =
+                            investment.amount > 0
+                              ? (
+                                  (investmentEarnings / investment.amount) *
+                                  100
+                                ).toFixed(1)
+                              : "0.0";
+                          const totalValue =
+                            investment.amount + investmentEarnings;
+
+                          return (
+                            <motion.div
+                              key={investment.$id || index}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{
+                                duration: 0.3,
+                                delay: index * 0.08,
+                              }}
+                              className="bg-white border border-gray-200 rounded-lg p-4 sm:p-6 hover:shadow-md transition-shadow"
+                            >
+                              <div className="mb-4">
+                                <h4 className="text-2xl font-semibold text-gray-900">
+                                  {formatCurrency(investment.amount)}
+                                </h4>
+                                <p className="text-sm text-gray-700 mt-1">
+                                  {planLabel} • {investment.interestRate}%
+                                  monthly rate • {investment.status}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Deposit Type:{" "}
+                                  {linkedTransaction?.paymentMethod ||
+                                    "Not specified"}
+                                </p>
+                                {linkedPaymentMethod && (
+                                  <p className="text-xs text-gray-600 mt-1">
+                                    Deposit Account: {linkedPaymentMethod.name}{" "}
+                                    •{" "}
+                                    {linkedPaymentMethod.accountNumber ||
+                                      linkedPaymentMethod.email ||
+                                      linkedPaymentMethod.phoneNumber ||
+                                      linkedPaymentMethod.username ||
+                                      "Details available in payment method record"}
+                                  </p>
+                                )}
+                                {linkedTransaction?.description && (
+                                  <p className="text-xs text-gray-600 mt-1">
+                                    {linkedTransaction.description}
+                                  </p>
+                                )}
+                                <div className="mt-3 flex items-center justify-between">
+                                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                                    {investment.status}
+                                  </span>
+                                  <span className="text-xs text-gray-500">
+                                    Started:{" "}
+                                    {new Date(
+                                      investment.$createdAt,
+                                    ).toLocaleDateString("en-US")}{" "}
+                                    at{" "}
+                                    {new Date(
+                                      investment.$createdAt,
+                                    ).toLocaleTimeString("en-US", {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                      hour12: true,
+                                    })}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-gray-200 pt-4 text-sm text-gray-600">
+                                <div>
+                                  <p className="text-xs text-gray-500 mb-1">
+                                    Total Earned
+                                  </p>
+                                  <p className="text-lg font-semibold text-green-600">
+                                    {formatCurrency(investmentEarnings)}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-gray-500 mb-1">
+                                    Monthly Income
+                                  </p>
+                                  <p className="text-lg font-semibold text-blue-600">
+                                    {formatCurrency(monthlyEarnings)}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-gray-500 mb-1">
+                                    ROI
+                                  </p>
+                                  <p className="text-lg font-semibold text-gray-900">
+                                    {roi}%
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-gray-500 mb-1">
+                                    Total Value
+                                  </p>
+                                  <p className="text-lg font-semibold text-gray-900">
+                                    {formatCurrency(totalValue)}
+                                  </p>
+                                </div>
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
+                      <TrendingUp className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">
+                        No Active Investments
+                      </h3>
+                      <p className="text-gray-600">
+                        This user currently has no active investments to
+                        display.
                       </p>
                     </div>
                   )}
